@@ -1,18 +1,6 @@
-# -*- coding: utf-8 -*-
-"""
-Configuration constants for the Voice Training Tracker application.
-"""
+import { AppSettings, UserStats, Achievement } from './types';
 
-# --- Application Constants ---
-DATA_FILE = "voice_tracker_data.json"       # Name of the file storing user data
-KEY_FILE = "tracker_key.key"              # Name of the file storing the encryption key
-TIMEZONE_STR = 'Europe/Vienna'            # Timezone identifier string
-APP_NAME = "Voice Training Tracker"         # Display name of the application
-WINDOW_GEOMETRY = "1000x950"              # Initial size of the application window
-
-# Default training plan text if none is saved
-DEFAULT_TRAINING_PLAN = """
-(Default Plan)
+export const DEFAULT_PLAN = `(Default Plan)
 Daily Plan (30-45 minutes)
 
 1. Warm-up (5-10 minutes)
@@ -59,5 +47,80 @@ Progression (What comes next after a few weeks):
 Important Notes on the provided documents:
 - "No voice is 'too deep' for voice feminization": This is crucial to remember. Progress is possible regardless of your starting point.
 - Safety: Prioritize safety by avoiding overdoing it and paying attention to your body.
-- Consistency is KEY: Just as the documents mention, keep doing the excercise everyday and record the progress.
-"""
+- Consistency is KEY: Just as the documents mention, keep doing the excercise everyday and record the progress.`;
+
+export const DEFAULT_SESSION_FOCUS = "Remember to maintain good posture. Keep your shoulders relaxed and breathe from your diaphragm.\nHydrate frequently!";
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  userName: 'Vocalist',
+  trainingDays: [1, 2, 3, 4, 5], // Mon-Fri
+  enableRecording: true,
+  inputDeviceId: 'default',
+  outputDeviceId: 'default',
+  micGain: 1.0,
+  trainingPlan: DEFAULT_PLAN,
+  sessionFocus: DEFAULT_SESSION_FOCUS,
+  theme: 'dark',
+  planFontSize: 12,
+  targetPitch: 261, // Middle C (C4)
+  deleteSessionWithRecording: false,
+  
+  // Feature Defaults
+  enableHistory: true,
+  enableGoals: true,
+  enableVisualizer: true,
+  enableAchievements: true,
+  enableStats: true,
+};
+
+export const INITIAL_STATS: UserStats = {
+  totalSessions: 0,
+  totalTrainingTime: 0,
+  currentStreak: 0,
+  lastTrainingDate: null,
+  history: {},
+  sickDays: {},
+  unlockedAchievements: []
+};
+
+export const STORAGE_KEYS = {
+  SETTINGS: 'voicestride_settings',
+  STATS: 'voicestride_stats',
+  RECORDINGS: 'voicestride_recordings_meta',
+  SESSIONS: 'voicestride_sessions',
+  GOALS: 'voicestride_goals',
+  SETUP: 'voicestride_setup',
+};
+
+
+
+export const ACHIEVEMENTS_LIST: Achievement[] = [
+  {
+    id: 'first_step',
+    title: 'First Step',
+    description: 'Complete your first training session.',
+    icon: 'Kv',
+    condition: (stats) => stats.totalSessions >= 1
+  },
+  {
+    id: 'consistency_week',
+    title: 'Consistent',
+    description: 'Reach a 7-day streak.',
+    icon: 'Fe',
+    condition: (stats) => stats.currentStreak >= 7
+  },
+  {
+    id: 'marathoner',
+    title: 'Marathoner',
+    description: 'Accumulate 10 hours of total practice.',
+    icon: 'Au',
+    condition: (stats) => stats.totalTrainingTime >= 36000
+  },
+  {
+    id: 'dedicated',
+    title: 'Dedicated',
+    description: 'Complete 50 sessions.',
+    icon: 'Zr',
+    condition: (stats) => stats.totalSessions >= 50
+  }
+];
