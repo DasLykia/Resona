@@ -81,7 +81,7 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
 
   return (
     // Wide windows: list + detail pane (like Mail). Narrow: the row expands in place.
-    <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_34rem] gap-x-12 items-start">
+    <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_34rem] gap-x-8 items-start">
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-4 mb-3">
         <input

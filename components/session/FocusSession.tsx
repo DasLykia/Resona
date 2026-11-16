@@ -5,6 +5,8 @@ import { Button } from '../Button';
 import { LivePitch } from './LivePitch';
 import { RangeEditor } from './RangeEditor';
 import { BrightnessMeter } from './BrightnessMeter';
+// three.js is large; load it only when a session shows the 3D view
+const Spectrogram3D = React.lazy(() => import('./Spectrogram3D').then(m => ({ default: m.Spectrogram3D })));
 import { resonanceGoal } from '../../services/resonance';
 import { IconChevronLeft, IconChevronRight, IconNext, IconPause, IconPlay, IconPrev } from '../icons';
 
@@ -28,6 +30,8 @@ interface FocusSessionProps {
   focus: string;
   onFocusChange: (text: string) => void;
   usualBrightness: number | null; // median of recent sessions, for the meter's reference line
+  show3D: boolean; // the 3D spectrogram beside the pitch graph
+  onShow3DChange: (show: boolean) => void;
 }
 
 // The user's standing reminder, one quiet line above the exercise; click to edit it in place
@@ -55,7 +59,7 @@ const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ 
   );
 };
 
-export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepVolume, dataRef, range, onRangeChange, onPauseChange, onEnd, focus, onFocusChange, usualBrightness }) => {
+export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepVolume, dataRef, range, onRangeChange, onPauseChange, onEnd, focus, onFocusChange, usualBrightness, show3D, onShow3DChange }) => {
   const blocks = routine.blocks;
   const isRoutine = kind === 'routine' && blocks.length > 0;
   const [index, setIndex] = useState(0);
@@ -186,8 +190,18 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
 
         <div className="mt-8 shrink-0"><BrightnessMeter dataRef={dataRef} goal={resonanceGoal(range)} usual={usualBrightness} /></div>
 
-        <div className="flex-1 min-h-[220px] mt-4">
-          <LivePitch dataRef={dataRef} range={range} aside={<RangeEditor range={range} onChange={onRangeChange} />} />
+        {/* Pitch graph, with the 3D spectrogram beside it on wide windows and below it on narrow ones */}
+        <div className={`flex-1 min-h-[220px] mt-4 grid gap-6 ${show3D ? 'grid-rows-2 xl:grid-rows-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : ''}`}>
+          <div className="min-h-0">
+            <LivePitch dataRef={dataRef} range={range} aside={<>
+              <button onClick={() => onShow3DChange(!show3D)} aria-pressed={show3D}
+                className="relative before:absolute before:-inset-1.5 before:content-[''] text-[12.5px] text-text-muted hover:text-text transition-colors">
+                {show3D ? 'Hide 3D' : 'Show 3D'}
+              </button>
+              <RangeEditor range={range} onChange={onRangeChange} />
+            </>} />
+          </div>
+          {show3D && <div className="min-h-0"><React.Suspense fallback={null}><Spectrogram3D /></React.Suspense></div>}
         </div>
       </div>
 
