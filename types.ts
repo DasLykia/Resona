@@ -96,8 +96,6 @@ export interface AppSettings {
   todayOverride?: { date: string; routineId: string }; // "just today" pick from Today
   seenRecap?: string; // "2026-10": last month whose recap nudge was opened or dismissed on Today
   uiScale?: 'auto' | '1' | '1.15' | '1.3'; // interface size; auto picks from the window width
-  show3D?: boolean; // 3D spectrogram in sessions, on unless turned off
-  statusPanel?: 'auto' | 'shown' | 'hidden'; // right-hand panel; auto shows it from 1280px wide
   // Background (installed app only): start at login, stay in the tray when closed, daily training reminder
   openAtLogin?: boolean;
   keepInTray?: boolean;

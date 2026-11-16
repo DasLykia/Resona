@@ -10,8 +10,6 @@ import type { BackgroundConfig } from './electron';
 import { Segmented } from './components/Segmented';
 import { Sidebar, Route, PROGRESS_PAGES, SETTINGS_PAGES } from './components/shell/Sidebar';
 import { TitleBar } from './components/shell/TitleBar';
-import { VoiceMap } from './components/progress/VoiceMap';
-import { StatusPanel, PanelSection, PitchSparkline, GoalBars } from './components/shell/StatusPanel';
 import { LevelProgressModal } from './components/LevelProgressModal';
 
 import { 
@@ -33,7 +31,7 @@ import { exportName } from './services/wav';
 import { RoutinePage, RoutinePicker, NewRoutineMenu, RoutineList, WeekPlanEditor } from './components/routines/RoutinesView';
 import { RoutineNameTitle } from './components/routines/RoutineEditor';
 import { ThisWeek } from './components/today/ThisWeek';
-import { useWide, useMinWidth } from './components/useWide';
+import { useWide } from './components/useWide';
 import { PageHint } from './components/PageHint';
 import { Setup, SetupResult } from './components/onboarding/Setup';
 import { SettingsView } from './components/settings/SettingsView';
@@ -815,7 +813,7 @@ const App: React.FC = () => {
   const markedOffToday = !!stats.sickDays[getLocalISODate()];
   const restToday = (plannedTodayId(settings) === null || markedOffToday) && !trainAnyway;
   const todayStart = restToday ? (
-    <div className="flex items-center justify-between gap-6 py-4 border-y border-border">
+    <div className="flex items-center justify-between gap-6 py-5 border-y border-border">
       <div className="min-w-0 flex-1">
         <div className="text-[17px] font-semibold tracking-[-0.01em]">{markedOffToday ? 'Time off' : 'Rest day'}</div>
         <div className="text-[13px] text-text-muted mt-0.5">{markedOffToday ? 'Today is marked as a rest day, so your streak waits for you.' : 'Nothing is planned today, and resting never breaks your streak.'}</div>
@@ -823,7 +821,7 @@ const App: React.FC = () => {
       <Button variant="ghost" onClick={() => setTrainAnyway(true)}>Train anyway</Button>
     </div>
   ) : (
-    <div className="flex items-center justify-between gap-6 py-4 border-y border-border">
+    <div className="flex items-center justify-between gap-6 py-5 border-y border-border">
       <div className="min-w-0 flex-1">
         <RoutinePicker routines={settings.routines} activeId={activeRoutineOf(settings).id}
           onPick={pickForToday} onEdit={() => navigate({ section: 'routines', sub: '' })} />
@@ -863,7 +861,7 @@ const App: React.FC = () => {
   const recentStrain = sessions.filter(s => s.startTime >= Date.now() - 7 * 86400000).map(sessionStrain).filter((x): x is number => x !== null);
   const avgStrain = recentStrain.length ? recentStrain.reduce((a, b) => a + b, 0) / recentStrain.length : 0;
   const strainNote = avgStrain > 3 && !restToday && !stats.history[getLocalISODate()] && (
-    <div className="-mt-4 pl-3 border-l-2 border-text/25 text-[13.5px] leading-relaxed">
+    <div className="-mt-6 pl-3 border-l-2 border-text/25 text-[13.5px] leading-relaxed">
       <p>Your sessions this week felt <span className="font-medium">{STRAIN_LABELS[Math.min(4, Math.round(avgStrain) - 1)].toLowerCase()}</span> on average. Going easier today helps your voice recover.</p>
       <p className="mt-1 flex gap-4 text-text-muted">
         <button onClick={() => toggleRestDay(getLocalISODate())} className="underline decoration-border-strong underline-offset-[3px] hover:text-text transition-colors">Take a rest day</button>
@@ -875,7 +873,7 @@ const App: React.FC = () => {
   // First week of a month: one line pointing at last month's recap, until opened or dismissed
   const lastMonth = (() => { const d = new Date(); d.setDate(0); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
   const recapNote = new Date().getDate() <= 7 && settings.seenRecap !== lastMonth && Object.keys(stats.history).some(k => k.startsWith(lastMonth)) && (
-    <p className="-mt-4 text-[13.5px] text-text-muted">
+    <p className="-mt-6 text-[13.5px] text-text-muted">
       Your {new Date(lastMonth + '-01T12:00').toLocaleDateString('en-US', { month: 'long' })} recap is ready.{' '}
       <button onClick={() => { setSettings(s => ({ ...s, seenRecap: lastMonth })); navigate({ section: 'progress', sub: 'journey' }); }}
         className="text-text underline decoration-border-strong underline-offset-[3px] hover:decoration-text transition-colors">See your month</button>
@@ -883,10 +881,10 @@ const App: React.FC = () => {
     </p>
   );
 
-  // What today's session will run, with each exercise's full instructions
+  // Wide windows only: what today's session will run, so the right half of a big screen isn't empty
   const fmtLen = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const todayExercises = (
-    <section>
+    <section className="hidden 2xl:block">
       <div className="flex items-baseline justify-between mb-2">
         <h2 className="text-[15px] font-semibold">Today’s exercises</h2>
         {!restToday && <button onClick={() => goRoutine()} className="text-[12.5px] text-text-muted hover:text-text transition-colors">Edit routine</button>}
@@ -898,12 +896,11 @@ const App: React.FC = () => {
           {routineBlocks.map((b, i) => (
             <motion.li key={b.id}
               variants={{ hidden: { opacity: 0, y: 4 }, shown: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } } }}
-              className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-baseline gap-x-2 py-2.5 border-b border-border">
+              className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-baseline gap-x-2 py-3 border-b border-border">
               <span className="font-mono tabular-nums text-[12px] text-text-muted">{i + 1}</span>
               <span className="min-w-0">
-                <span className="block text-[14px] font-medium truncate">{b.title}</span>
-                {b.description && <span className="block mt-0.5 text-[13px] leading-relaxed text-text-muted whitespace-pre-line">{b.description}</span>}
-                {(b.prompts || []).some(p => p.trim()) && <span className="block mt-1 text-[12.5px] text-text-muted">{(b.prompts || []).filter(p => p.trim()).length} {plural((b.prompts || []).filter(p => p.trim()).length, 'phrase')} to read</span>}
+                <span className="block text-[14px] truncate">{b.title}</span>
+                {b.description && <span className="block mt-0.5 text-[13px] text-text-muted line-clamp-2">{b.description}</span>}
               </span>
               <span className="font-mono tabular-nums text-[12.5px] text-text-muted">{b.duration ? fmtLen(b.duration) : 'open'}</span>
             </motion.li>
@@ -913,49 +910,17 @@ const App: React.FC = () => {
     </section>
   );
 
-  const titleOf = (s: TrainingSession) =>
-      s.mode === 'simple' ? 'Free session' : s.routineName ?? settings.routines.find(r => r.id === s.routineUsed)?.name ?? 'Routine';
-  // The last sessions as a dense table; a row opens it in Progress › Sessions
-  const statsById = new Map(recentMedians.map(m => [m.id, m.stats]));
-  const todayRecent = sessions.length > 0 && (
-    <section>
-      <div className="flex items-baseline justify-between mb-2">
-        <h2 className="text-[15px] font-semibold">Recent sessions</h2>
-        <button onClick={() => navigate({ section: 'progress', sub: 'sessions' })} className="text-[12.5px] text-text-muted hover:text-text transition-colors">All sessions</button>
-      </div>
-      <table className="w-full text-[13px] border-t border-border">
-        <thead className="sr-only"><tr><th>Date</th><th>Session</th><th>Length</th><th>Median</th><th>In range</th></tr></thead>
-        <tbody>
-          {sessions.slice(0, 6).map(s => {
-            const st = statsById.get(s.id) ?? computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange);
-            return (
-              <tr key={s.id} onClick={() => jumpToSession(s.id)} className="border-b border-border cursor-pointer hover:bg-text/[0.04] transition-colors">
-                <td className="py-2 pr-3 whitespace-nowrap text-text-muted">{new Date(s.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
-                <td className="py-2 pr-3 w-full max-w-0 truncate">
-                  <button onClick={(e) => { e.stopPropagation(); jumpToSession(s.id); }} className="max-w-full truncate text-left hover:text-primary transition-colors">{titleOf(s)}</button>
-                </td>
-                <td className="py-2 pr-3 text-right font-mono tabular-nums text-text-muted">{fmtLen(s.duration)}</td>
-                <td className="py-2 pr-3 text-right font-mono tabular-nums whitespace-nowrap">{st.median ?? '–'}{st.median !== null && <span className="text-text-muted"> Hz</span>}</td>
-                <td className="py-2 text-right font-mono tabular-nums text-text-muted">{st.median !== null ? `${st.inRangePct}%` : ''}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
-  );
-
-  // Today's session in detail; the week, streak and goals are in the status panel
+  // One job on the left (start, and how the week is going); on wide windows the exercises sit on the right
   const todayPage = (
-    <PageFrame title="Today" aside={<span className="text-[13px] text-text-muted">{dateLabel}</span>}
+    <PageFrame title="Today" center aside={<span className="text-[13px] text-text-muted">{dateLabel}</span>}
       hint={hint('today', 'Start runs the routine shown here; click its name to switch routines. Free session is a stopwatch with live pitch and recording.')}>
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-8 gap-y-8 items-start">
-        <div className="space-y-8">
+      <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-x-16 gap-y-12 items-start">
+        <div className="space-y-12">
           {todayStart}
           {strainNote}
           {recapNote}
-          {todayVoice}
-          {todayRecent}
+          <ThisWeek secondsByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
+            streak={stats.currentStreak} onToggleRest={toggleRestDay} onTimeOff={markTimeOff} />
         </div>
         {todayExercises}
       </div>
@@ -998,8 +963,6 @@ const App: React.FC = () => {
             focus={settings.sessionFocus}
             onFocusChange={(sessionFocus) => setSettings(s => ({ ...s, sessionFocus }))}
             usualBrightness={usualBrightness}
-            show3D={settings.show3D ?? true}
-            onShow3DChange={(show3D) => setSettings(s => ({ ...s, show3D }))}
           />
         )}
         {appState === AppState.POST_SESSION && lastSession && lastResult && (
@@ -1031,6 +994,8 @@ const App: React.FC = () => {
   );
 
   // --- PROGRESS ---
+  const titleOf = (s: TrainingSession) =>
+      s.mode === 'simple' ? 'Free session' : s.routineName ?? settings.routines.find(r => r.id === s.routineUsed)?.name ?? 'Routine';
 
   const trendPoints: TrendPoint[] = useMemo(() => {
       const live: TrendPoint[] = sessions.map(s => {
@@ -1075,12 +1040,8 @@ const App: React.FC = () => {
   const progressTabs: Record<string, React.ReactNode> = {
     // Wide windows: the trend on the left, everything else stacked in a side column, so it fits one screen
     overview: (
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-x-8 gap-y-8 items-start">
-        <div className="space-y-8 min-w-0">
-          <PitchTrend points={trendPoints} range={settings.targetRange} onSelect={jumpToSession} />
-          <VoiceMap range={settings.targetRange} onSelect={jumpToSession}
-            points={trendPoints.flatMap(p => (p.median !== null && p.brightness ? [{ id: p.id, date: p.date, median: p.median, brightness: p.brightness }] : []))} />
-        </div>
+      <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_26rem] gap-x-14 gap-y-12 items-start">
+        <PitchTrend points={trendPoints} range={settings.targetRange} onSelect={jumpToSession} />
         <div className="space-y-10">
           <section>
             <div className="flex items-baseline justify-between mb-5">
@@ -1143,7 +1104,8 @@ const App: React.FC = () => {
     ),
   };
   const progressPage = (
-    <PageFrame title={PROGRESS_PAGES.find(p => p.id === progressTab)!.label} hint={hint('progress', 'Overview shows your pitch over time, your calendar and goals. Then and now plays an early recording against a recent one. Sessions lists everything you saved.')}>
+    <PageFrame title="Progress" wide hint={hint('progress', 'Overview shows your pitch over time, your calendar and goals. Then and now plays an early recording against a recent one. Sessions lists everything you saved.')}>
+      <PageTabs tabs={PROGRESS_PAGES} value={progressTab} onChange={(sub) => navigate({ section: 'progress', sub })} />
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div key={progressTab}
           initial={{ opacity: 0, y: 4 }}
@@ -1174,10 +1136,10 @@ const App: React.FC = () => {
   const newRoutineMenu = <NewRoutineMenu onCreate={(r) => { setSettings(s => ({ ...s, routines: [...s.routines, r] })); goRoutine(r.id); }} />;
   const selectedRoutine = shownRoutine ?? activeRoutineOf(settings);
   const routinePage = wide ? (
-    <PageFrame title="Routines" aside={newRoutineMenu}
+    <PageFrame title="Routines" wide aside={newRoutineMenu}
       hint={hint('routines-week', 'Pick a routine for each day in the week plan; Start runs the one for today. Choose a routine on the left to edit its exercises.')}>
       <WeekPlanEditor plan={settings.weekPlan} routines={settings.routines} onChange={setWeekPlan} />
-      <div className="grid grid-cols-[18rem_minmax(0,1fr)] gap-x-8 items-start">
+      <div className="grid grid-cols-[20rem_minmax(0,1fr)] gap-x-14 items-start">
         <RoutineList routines={settings.routines} plan={settings.weekPlan} todayId={plannedTodayId(settings)} selectedId={selectedRoutine.id} onOpen={(id) => goRoutine(id)} />
         <div>
           <div className="mb-3 text-[22px] font-semibold tracking-[-0.015em]"><RoutineNameTitle routine={selectedRoutine} onRename={renameRoutine(selectedRoutine.id)} /></div>
@@ -1186,7 +1148,7 @@ const App: React.FC = () => {
       </div>
     </PageFrame>
   ) : shownRoutine ? (
-    <PageFrame back={{ label: 'Routines', onClick: () => goRoutine('') }}
+    <PageFrame wide back={{ label: 'Routines', onClick: () => goRoutine('') }}
       title={<RoutineNameTitle routine={shownRoutine} onRename={renameRoutine(shownRoutine.id)} />}>
       {routineEditor(shownRoutine)}
     </PageFrame>
@@ -1198,7 +1160,7 @@ const App: React.FC = () => {
     </PageFrame>
   );
   const settingsPage = (
-    <PageFrame title="Settings" hint={hint('settings', 'Changes apply right away. There is nothing to save.')}>
+    <PageFrame title="Settings" narrow hint={hint('settings', 'Changes apply right away. There is nothing to save.')}>
       <SettingsView settings={settings} update={(patch) => setSettings(s => ({ ...s, ...patch }))} stats={stats}
         appVersion={appVersion} onReset={handleResetApp} onInstallUpdate={installUpdate}
         onShowHintsAgain={() => { setSettings(s => ({ ...s, dismissedHints: [] })); setStatusMessage('Page hints will show again'); }}
@@ -1212,54 +1174,6 @@ const App: React.FC = () => {
     : route.section === 'progress' ? progressPage
     : route.section === 'routines' ? routinePage
     : settingsPage;
-
-  // --- STATUS PANEL (right column on every page) ---
-  const roomy = useMinWidth(1280);
-  const panelPref = settings.statusPanel ?? 'auto';
-  const panelOpen = panelPref === 'shown' || (panelPref === 'auto' && roomy);
-  const togglePanel = () => setSettings(s => ({ ...s, statusPanel: panelOpen ? 'hidden' : 'shown' }));
-  const trainedSecs = stats.history[getLocalISODate()] || 0;
-  const monthPitch = trendPoints.filter((p): p is TrendPoint & { median: number } => p.median !== null && p.date >= Date.now() - 30 * 86400000);
-  const statusPanel = (
-    <StatusPanel>
-      <PanelSection title="Today">
-        {restToday ? (
-          <>
-            <p className="text-[14px] font-medium">{markedOffToday ? 'Time off' : 'Rest day'}</p>
-            <p className="mt-0.5 text-[12.5px] text-text-muted">Resting never breaks your streak.</p>
-            <Button variant="secondary" size="sm" className="mt-2.5 w-full" onClick={() => setTrainAnyway(true)}>Train anyway</Button>
-          </>
-        ) : (
-          <>
-            <p className="text-[14px] font-medium truncate">{activeRoutineOf(settings).name}</p>
-            <p className="mt-0.5 text-[12.5px] text-text-muted">
-              {trainedSecs ? <>Trained <span className="font-mono tabular-nums">{Math.round(trainedSecs / 60)}</span> min today</>
-                : routineIsEmpty ? 'No exercises yet' : <><span className="font-mono tabular-nums">{routineBlocks.length}</span> exercises · {routineLength(activeRoutineOf(settings))}</>}
-            </p>
-            <div className="mt-2.5 flex gap-1.5">
-              <Button size="sm" className="flex-1" disabled={routineIsEmpty} onClick={() => initiateSession('routine')}>{trainedSecs ? 'Train again' : 'Start session'}</Button>
-              <Button variant="ghost" size="sm" onClick={() => initiateSession('free')}>Free</Button>
-            </div>
-          </>
-        )}
-      </PanelSection>
-      <section>
-        <p className="flex items-baseline gap-2 mb-3">
-          <span className="font-mono tabular-nums text-[28px] font-medium leading-none">{stats.currentStreak}</span>
-          <span className="text-[13px] text-text-muted">day streak</span>
-        </p>
-        <ThisWeek compact secondsByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
-          streak={stats.currentStreak} onToggleRest={toggleRestDay} onTimeOff={markTimeOff} />
-      </section>
-      <PanelSection title="Pitch, last 30 days"
-        action={<button onClick={() => navigate({ section: 'progress', sub: 'overview' })} className="text-[12px] text-text-muted hover:text-text transition-colors">Trend</button>}>
-        <PitchSparkline points={monthPitch} range={settings.targetRange} />
-      </PanelSection>
-      <PanelSection title="Goals">
-        <GoalBars goals={goals} onOpen={() => navigate({ section: 'progress', sub: 'overview' })} />
-      </PanelSection>
-    </StatusPanel>
-  );
 
   // --- COMMAND MENU (Ctrl+K) ---
   const todayKey = getLocalISODate();
@@ -1305,13 +1219,14 @@ const App: React.FC = () => {
     <MotionConfig reducedMotion="user">
     {/* Nav layer (tinted Mica in Electron); the content pane below sits raised on it */}
     <div className="h-full flex flex-col text-text bg-sidebar">
-      <TitleBar status={titleStatus} panel={inSession ? undefined : { open: panelOpen, onToggle: togglePanel }} />
+      <TitleBar status={titleStatus} />
 
       <div className="flex-1 flex min-h-0 relative">
         <Sidebar
           route={route}
           onNavigate={navigate}
           disabled={inSession}
+          streak={stats.currentStreak}
           level={stats.level}
           levelProgress={levelProgress}
           showLevel={!settings.disableLeveling}
@@ -1323,8 +1238,7 @@ const App: React.FC = () => {
         />
 
         {/* Content pane: one raised surface with a concentric top-left corner, like Windows Settings */}
-        <main className="flex-1 min-w-0 flex bg-background rounded-tl-[10px] border-l border-t border-border overflow-clip">
-          <div className="flex-1 min-w-0 relative">
+        <main className="flex-1 min-w-0 relative bg-background rounded-tl-[10px] border-l border-t border-border overflow-clip">
           <AnimatePresence initial={false}>
             <motion.div
               key={route.section === 'routines' && !wide ? `routines/${route.sub}` : route.section}
@@ -1335,17 +1249,6 @@ const App: React.FC = () => {
             >
               {currentPage}
             </motion.div>
-          </AnimatePresence>
-          </div>
-          <AnimatePresence initial={false}>
-            {panelOpen && (
-              <motion.div key="status-panel" className="h-full"
-                initial={{ opacity: 0, x: 16 }}
-                animate={{ opacity: 1, x: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
-                exit={{ opacity: 0, x: 16, transition: { duration: 0.16, ease: EASE_OUT } }}>
-                {statusPanel}
-              </motion.div>
-            )}
           </AnimatePresence>
         </main>
 
@@ -1431,25 +1334,38 @@ const MIN_SAVED_SECONDS = 30; // shorter sessions are treated as accidental unti
 
 // Left-anchored next to the nav like Windows Settings. `wide` pages grow into columns on big screens
 // (up to 2200px); settings stay a readable 760px. The hint is the page's one-line first-visit explanation.
-// Every page uses the full width of the content pane, with compact margins
 const PageFrame: React.FC<{
-  title: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode;
+  title: React.ReactNode; aside?: React.ReactNode; wide?: boolean; narrow?: boolean; center?: boolean; children: React.ReactNode;
   hint?: { show: boolean; onDismiss: () => void; text: string };
   back?: { label: string; onClick: () => void };
-}> = ({ title, aside, children, hint, back }) => (
-  <div className="px-6 pt-5 pb-8">
+}> = ({ title, aside, wide, narrow, center, children, hint, back }) => (
+  <div className={`px-10 2xl:px-14 pt-7 pb-16 ${center ? 'max-w-[980px] 2xl:max-w-[1480px] mx-auto' : wide ? 'max-w-[2200px]' : narrow ? 'max-w-[760px]' : 'max-w-[1000px]'}`}>
     {back && (
       <button onClick={back.onClick} className="-mt-2 mb-2 -ml-1 px-1 inline-flex items-center gap-1 rounded-md text-[13px] text-text-muted hover:text-text hover:bg-text/[0.05] transition-colors">
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 2l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         {back.label}
       </button>
     )}
-    <header className="flex items-end justify-between gap-6 mb-5 min-h-8">
-      <h1 className="flex-1 min-w-0 text-[22px] font-semibold tracking-[-0.02em] leading-none">{title}</h1>
+    <header className="flex items-end justify-between gap-6 mb-7 min-h-9">
+      <h1 className="flex-1 min-w-0 text-[26px] font-semibold tracking-[-0.02em] leading-none">{title}</h1>
       {aside}
     </header>
     {hint && <PageHint show={hint.show} onDismiss={hint.onDismiss}>{hint.text}</PageHint>}
     {children}
+  </div>
+);
+
+// Tabs inside a page: text labels on a hairline, the underline slides between them
+const PageTabs: React.FC<{ tabs: readonly { id: string; label: string }[]; value: string; onChange: (id: string) => void }> = ({ tabs, value, onChange }) => (
+  <div role="tablist" className="-mt-2 mb-8 flex gap-6 border-b border-border">
+    {tabs.map(t => (
+      <button key={t.id} role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
+        className={`relative pb-2.5 text-[13.5px] transition-colors ${t.id === value ? 'text-text font-medium' : 'text-text-muted hover:text-text'}`}>
+        {t.label}
+        {t.id === value && <motion.span layoutId="page-tab" className="absolute left-0 right-0 -bottom-px h-[2px] rounded-full bg-primary"
+          transition={{ duration: 0.22, ease: [0.65, 0, 0.35, 1] }} />}
+      </button>
+    ))}
   </div>
 );
 
