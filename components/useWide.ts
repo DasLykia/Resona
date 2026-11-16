@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
 
-// A min-width media query as a live flag, so layout and behaviour switch together
-export const useMinWidth = (px: number) => {
-  const q = `(min-width: ${px}px)`;
-  const [on, setOn] = useState(() => window.matchMedia(q).matches);
+// Tailwind's 2xl breakpoint as a live flag, so layout and behaviour switch together
+export const useWide = () => {
+  const q = '(min-width: 1536px)';
+  const [wide, setWide] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {
     const m = window.matchMedia(q);
-    setOn(m.matches);
-    const change = (e: MediaQueryListEvent) => setOn(e.matches);
-    m.addEventListener('change', change);
-    return () => m.removeEventListener('change', change);
-  }, [q]);
-  return on;
+    const on = (e: MediaQueryListEvent) => setWide(e.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
 };
-
-// Tailwind's 2xl breakpoint
-export const useWide = () => useMinWidth(1536);

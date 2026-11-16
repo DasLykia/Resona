@@ -16,7 +16,7 @@ const DAY_INDEX = [1, 2, 3, 4, 5, 6, 0]; // Monday first; stored as JS getDay() 
 
 // One scrolling page; each group has a heading the command menu can jump to
 const Group: React.FC<{ id?: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
-  <section id={id ? `settings-${id}` : undefined} className="break-inside-avoid mb-7 scroll-mt-4">
+  <section id={id ? `settings-${id}` : undefined} className="mt-10 first:mt-0 scroll-mt-6">
     <h2 className="text-[15px] font-semibold mb-2">{title}</h2>
     <div className="border-t border-border">{children}</div>
   </section>
@@ -58,7 +58,7 @@ const BackgroundGroup: React.FC<{ settings: AppSettings; update: (patch: Partial
 
 // One setting: what it is on the left, its control on the right
 const Row: React.FC<{ label: string; hint?: React.ReactNode; children: React.ReactNode; htmlFor?: string }> = ({ label, hint, children, htmlFor }) => (
-  <div className="flex items-center justify-between gap-6 py-2.5 border-b border-border">
+  <div className="flex items-center justify-between gap-8 py-3.5 border-b border-border">
     <div className="min-w-0">
       <label htmlFor={htmlFor} className="block text-[13.5px] text-text">{label}</label>
       {hint && <p className="mt-0.5 text-[12.5px] leading-snug text-text-muted max-w-[52ch]">{hint}</p>}
@@ -101,7 +101,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, st
   const canUse = (t: ColorTheme) => unlockedAll || stats.level >= THEMES[t].unlockLevel;
 
   return (
-    <div className="2xl:columns-2 gap-x-10">
+    <div>
       <Group id="appearance" title="Appearance">
         <Row label="Interface size" hint={window.resonaWindow ? 'Auto makes everything larger on very wide (4K) windows. Ctrl + and Ctrl − change it, Ctrl 0 goes back to Auto.' : 'Only works in the installed app.'}>
           <Segmented label="Interface size" value={settings.uiScale ?? 'auto'} onChange={uiScale => update({ uiScale })}
