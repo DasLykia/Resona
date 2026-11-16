@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { IconSearch } from '../icons';
+import { IconProgress, IconRoutines, IconSearch, IconSettings, IconToday } from '../icons';
 
 export type Section = 'today' | 'progress' | 'routines' | 'settings';
 export interface Route { section: Section; sub: string }
@@ -15,7 +15,7 @@ export const PROGRESS_PAGES = [
 export const SETTINGS_PAGES = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'training', label: 'Training' },
-  { id: 'background', label: 'Background and reminders' },
+  { id: 'background', label: 'Background' },
   { id: 'microphone', label: 'Microphone' },
   { id: 'data', label: 'Progress and data' },
   { id: 'backup', label: 'Backup' },
@@ -28,7 +28,6 @@ interface SidebarProps {
   route: Route;
   onNavigate: (route: Route) => void;
   disabled?: boolean;
-  streak: number;
   level: number;
   levelProgress: number; // 0..100
   showLevel: boolean;
@@ -50,28 +49,42 @@ const Indicator: React.FC<{ animate: boolean }> = ({ animate }) => (
   />
 );
 
-const Item: React.FC<{ label: string; selected: boolean; onClick: () => void; animate: boolean }> = ({ label, selected, onClick, animate }) => (
+// Top-level items carry an icon; sub-pages sit indented under their page, without one
+const Item: React.FC<{ label: string; icon?: React.ReactNode; sub?: boolean; selected: boolean; onClick: () => void; animate: boolean }> = ({ label, icon, sub, selected, onClick, animate }) => (
   <button
     onClick={onClick}
     aria-current={selected ? 'page' : undefined}
-    className={`relative w-full h-9 pl-4 pr-3 flex items-center text-left text-[13.5px] rounded-lg transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] active:duration-75
+    className={`relative w-full flex items-center gap-2.5 text-left rounded-lg transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] active:duration-75
+      ${sub ? 'h-7 pl-[34px] pr-3 text-[13px]' : 'h-8 pl-3 pr-3 text-[13.5px]'}
       ${selected ? 'bg-text/[0.07] text-text font-medium' : 'text-text-muted hover:text-text hover:bg-text/[0.045]'}`}
   >
     {selected && <Indicator animate={animate} />}
-    {label}
+    {icon && <span className={`shrink-0 ${selected ? 'text-primary' : ''}`}>{icon}</span>}
+    <span className="truncate">{label}</span>
   </button>
 );
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  route, onNavigate, disabled, streak, level, levelProgress, showLevel, xpMultiplier,
+  route, onNavigate, disabled, level, levelProgress, showLevel, xpMultiplier,
   onOpenLevel, updateVersion, onUpdate, onOpenCommands,
 }) => {
   // Skip the stretch on first paint; only real moves animate
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; }, []);
   const a = mounted.current;
-  const item = (section: Section, label: string) =>
-    <Item label={label} selected={route.section === section} onClick={() => onNavigate({ section, sub: '' })} animate={a} />;
+  // A page with sub-pages lights up its current sub-page instead of itself
+  const item = (section: Section, label: string, icon: React.ReactNode, subs?: readonly { id: string; label: string }[], showSubs = true) => {
+    const here = route.section === section;
+    const current = subs && here ? (subs.find(p => p.id === route.sub) ?? subs[0]).id : null;
+    return (
+      <>
+        <Item label={label} icon={icon} selected={here && !(subs && showSubs)} onClick={() => onNavigate({ section, sub: '' })} animate={a} />
+        {subs && showSubs && subs.map(p => (
+          <Item key={p.id} sub label={p.label} selected={current === p.id} onClick={() => onNavigate({ section, sub: p.id })} animate={a} />
+        ))}
+      </>
+    );
+  };
 
   return (
     <nav
@@ -87,9 +100,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </button>
 
       <div className="space-y-0.5">
-        {item('today', 'Today')}
-        {item('progress', 'Progress')}
-        {item('routines', 'Routines')}
+        {item('today', 'Today', <IconToday />)}
+        {item('progress', 'Progress', <IconProgress />, PROGRESS_PAGES)}
+        {item('routines', 'Routines', <IconRoutines />)}
+        {/* Settings groups show only while on Settings, to jump within the page */}
+        {item('settings', 'Settings', <IconSettings />, SETTINGS_PAGES, route.section === 'settings')}
       </div>
 
       <div className="flex-1 min-h-6" />
@@ -104,36 +119,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       )}
 
-      <button
-        onClick={onOpenLevel}
-        disabled={!showLevel}
-        className="mx-1 px-3 py-2.5 rounded-lg text-left hover:bg-text/[0.045] disabled:hover:bg-transparent transition-colors"
-      >
-        <span className="flex items-baseline gap-1.5 text-[13px] text-text">
-          <span className="font-mono tabular-nums font-medium">{streak}</span>
-          <span className="text-text-muted">day streak</span>
-        </span>
-        {showLevel && (
-          <>
-            <span className="mt-2 flex items-center gap-2.5 text-[12px] text-text-muted">
-              <span className="shrink-0">Level <span className="font-mono tabular-nums text-text">{level}</span></span>
-              <span className="relative h-[3px] flex-1 rounded-full bg-text/10 overflow-hidden">
-                <span
-                  className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-500 ease-out"
-                  style={{ width: `${levelProgress}%` }}
-                />
-              </span>
+      {showLevel && (
+        <button onClick={onOpenLevel} className="mx-1 px-3 py-2.5 rounded-lg text-left hover:bg-text/[0.045] transition-colors">
+          <span className="flex items-center gap-2.5 text-[12px] text-text-muted">
+            <span className="shrink-0">Level <span className="font-mono tabular-nums text-text">{level}</span></span>
+            <span className="relative h-[3px] flex-1 rounded-full bg-text/10 overflow-hidden">
+              <span className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${levelProgress}%` }} />
             </span>
-            {xpMultiplier > 1 && (
-              <span className="mt-1.5 block text-[12px] text-primary">{xpMultiplier}× XP today</span>
-            )}
-          </>
-        )}
-      </button>
-
-      <div className="mt-1 pt-1 border-t border-border mx-1">
-        {item('settings', 'Settings')}
-      </div>
+          </span>
+          {xpMultiplier > 1 && <span className="mt-1.5 block text-[12px] text-primary">{xpMultiplier}× XP today</span>}
+        </button>
+      )}
     </nav>
   );
 };

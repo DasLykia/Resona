@@ -97,7 +97,7 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
   );
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-[24rem_minmax(0,1fr)] gap-x-14 gap-y-6 items-start">
+    <div className="grid grid-cols-1 2xl:grid-cols-[24rem_minmax(0,1fr)] gap-x-8 gap-y-6 items-start">
       <div>
         <div className="border-t border-border">
           {sideRow('then', a, setThenId)}

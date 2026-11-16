@@ -102,7 +102,7 @@ export const RoutineList: React.FC<{ routines: Routine[]; plan: WeekPlan; todayI
 export const WeekPlanEditor: React.FC<{ plan: WeekPlan; routines: Routine[]; onChange: (p: WeekPlan) => void }> = ({ plan, routines, onChange }) => {
   const today = new Date().getDay();
   return (
-    <section className="mb-12">
+    <section className="mb-8">
       <h2 className="text-[15px] font-semibold">Week plan</h2>
       <p className="mt-1 text-[13px] text-text-muted">Which routine Start runs on each day. Rest days never break your streak.</p>
       <div className="mt-4 grid grid-cols-7 border-y border-border divide-x divide-border">

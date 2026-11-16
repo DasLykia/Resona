@@ -21,14 +21,14 @@ export const Journey: React.FC<{
   const milestones = sessions.filter(s => s.milestone).sort((a, b) => b.startTime - a.startTime);
 
   if (!recaps.length) {
-    return <div className="space-y-10"><p className="text-[13.5px] text-text-muted max-w-[60ch]">After your first session, each month gets a recap here. Mark a session as a milestone in Sessions and it shows up too.</p><div className="max-w-[860px]">{achievements}</div></div>;
+    return <div className="space-y-8"><p className="text-[13.5px] text-text-muted max-w-[60ch]">After your first session, each month gets a recap here. Mark a session as a milestone in Sessions and it shows up too.</p><div className="max-w-[860px]">{achievements}</div></div>;
   }
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,860px)_26rem] gap-x-16 gap-y-12 items-start">
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-x-8 gap-y-8 items-start">
     <div>
       {milestones.length === 0 && (
-        <p className="mb-8 text-[13px] text-text-muted max-w-[60ch]">Tip: open a session in Sessions and choose “Mark as milestone” to keep moments like your first time in range here.</p>
+        <p className="mb-6 text-[13px] text-text-muted max-w-[60ch]">Tip: open a session in Sessions and choose “Mark as milestone” to keep moments like your first time in range here.</p>
       )}
       {recaps.map(r => {
         const inMonth = milestones.filter(s => monthKey(s.startTime) === r.month);
@@ -36,7 +36,7 @@ export const Journey: React.FC<{
         // Small changes in the estimate are noise; only call a direction past ~3%
         const bChange = r.startBrightness && r.endBrightness ? r.endBrightness / r.startBrightness - 1 : null;
         return (
-          <section key={r.month} className="grid grid-cols-1 md:grid-cols-[11rem_minmax(0,1fr)] gap-x-10 gap-y-2 py-6 border-t border-border">
+          <section key={r.month} className="grid grid-cols-1 md:grid-cols-[11rem_minmax(0,1fr)] gap-x-8 gap-y-2 py-6 border-t border-border">
             <h2 className="text-[15px] font-semibold">
               {monthName(r.month)}{r.month === current && <span className="block text-[12.5px] font-normal text-text-muted">so far</span>}
             </h2>
