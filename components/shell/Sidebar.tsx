@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { IconFlame, IconMark, IconProgress, IconRoutines, IconSearch, IconSettings, IconToday } from '../icons';
+import logo from '../../assets/logo.png';
+import { IconFlame, IconProgress, IconRoutines, IconSearch, IconSettings, IconToday } from '../icons';
 
 export type Section = 'today' | 'progress' | 'routines' | 'settings';
 export interface Route { section: Section; sub: string }
@@ -69,9 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       className={`w-[var(--sidebar-w)] shrink-0 h-full bg-sidebar border-r border-border flex flex-col px-3 pb-3 pt-3 overflow-y-auto transition-opacity duration-200 ${disabled ? 'opacity-40 pointer-events-none' : ''}`}
     >
       <div className="px-2 h-11 mb-3 flex items-center gap-2.5">
-        <span className="w-9 h-9 grid place-items-center rounded-[12px] bg-primary text-on-primary">
-          <IconMark size={18} strokeWidth={2} />
-        </span>
+        <img src={logo} alt="" width={36} height={36} className="w-9 h-9 rounded-[10px]" draggable={false} />
         <span className="text-[18px] font-bold tracking-[-0.02em]">Resona</span>
       </div>
 

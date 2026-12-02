@@ -40,7 +40,9 @@ export const PitchTrace: React.FC<PitchTraceProps> = ({ traces, range, durationM
 
   const plotW = Math.max(10, width - PAD_L);
   const series = useMemo(
-    () => traces.map(t => ({ ...t, points: bucketPitch(t.data, durationMs || 1, Math.max(2, Math.round(plotW / 2))) })),
+    // One bucket per 2 px, but never shorter than 150 ms: pitch is sampled every 50 ms, so narrower buckets
+    // on a short session or a wide chart come out mostly empty and the line breaks into dashes
+    () => traces.map(t => ({ ...t, points: bucketPitch(t.data, durationMs || 1, Math.max(2, Math.min(Math.round(plotW / 2), Math.round((durationMs || 1) / 150)))) })),
     [traces, durationMs, plotW]
   );
 
