@@ -9,6 +9,7 @@ import { Popover } from '../Popover';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
 import { ColorPicker } from '../ColorPicker';
+import { GroupBadge } from '../Badges';
 import { applyBackup, createBackup, ParsedBackup, readBackup, summarize } from '../../services/backup';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -18,7 +19,7 @@ const DAY_INDEX = [1, 2, 3, 4, 5, 6, 0]; // Monday first; stored as JS getDay() 
 // One scrolling page; each group has a heading the command menu can jump to
 const Group: React.FC<{ id?: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
   <section id={id ? `settings-${id}` : undefined} className="glass rounded-3xl px-5 pt-4 pb-1 mb-5 break-inside-avoid scroll-mt-6">
-    <h2 className="text-[16px] font-bold tracking-[-0.01em] mb-1">{title}</h2>
+    <h2 className="flex items-center gap-2.5 text-[16px] font-bold tracking-[-0.01em] mb-1"><GroupBadge id={id ?? title.toLowerCase()} />{title}</h2>
     <div className="[&>*:last-child]:border-b-0">{children}</div>
   </section>
 );
@@ -104,6 +105,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, st
   return (
     <div className="xl:columns-2 gap-5">
       <Group id="appearance" title="Appearance">
+        <Row label="Your name" htmlFor="user-name" hint="Optional. Today greets you with it.">
+          <input id="user-name" value={settings.userName === 'Vocalist' ? '' : settings.userName ?? ''} maxLength={40} placeholder="Name" onChange={e => update({ userName: e.target.value })}
+            className="h-9 w-52 rounded-full border border-border bg-text/[0.04] px-3.5 text-[13px] outline-none focus:border-primary transition-colors placeholder:text-text-muted" />
+        </Row>
         <Row label="Interface size" hint={window.resonaWindow ? 'Auto makes everything larger on very wide (4K) windows. Ctrl + and Ctrl − change it, Ctrl 0 goes back to Auto.' : 'Only works in the installed app.'}>
           <Segmented label="Interface size" value={settings.uiScale ?? 'auto'} onChange={uiScale => update({ uiScale })}
             options={[{ value: 'auto', label: 'Auto' }, { value: '1', label: '100%' }, { value: '1.15', label: '115%' }, { value: '1.3', label: '130%' }]} />

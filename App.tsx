@@ -8,6 +8,7 @@ import { Button } from './components/Button';
 import { Modal } from './components/Modal';
 import { Card } from './components/Card';
 import { CountUp, Sparkline, MiniBars, WeekRing } from './components/Lively';
+import { ExerciseBadge } from './components/Badges';
 import type { BackgroundConfig } from './electron';
 import { Segmented } from './components/Segmented';
 import { Sidebar, Route, PROGRESS_PAGES, SETTINGS_PAGES } from './components/shell/Sidebar';
@@ -909,9 +910,9 @@ const App: React.FC = () => {
           {routineBlocks.map((b, i) => (
             <motion.li key={b.id}
               variants={{ hidden: { opacity: 0, y: 4 }, shown: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } } }}
-              className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-3 px-2 py-3 rounded-2xl hover:bg-text/[0.04] transition-colors">
-              <span className="w-8 h-8 grid place-items-center rounded-full bg-primary/[0.13] text-primary font-mono tabular-nums text-[12.5px] font-semibold">{i + 1}</span>
-              <span className="min-w-0 pt-1">
+              className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-2.5 rounded-2xl hover:bg-text/[0.04] transition-colors">
+              <ExerciseBadge title={b.title} />
+              <span className="min-w-0">
                 <span className="block text-[14.5px] font-semibold truncate">{b.title}</span>
                 {b.description && <span className="block mt-0.5 text-[13px] leading-relaxed text-text-muted line-clamp-2">{b.description}</span>}
               </span>
@@ -950,9 +951,20 @@ const App: React.FC = () => {
     </Card>
   );
 
+  const hour = new Date().getHours();
+  const name = settings.userName?.trim() === DEFAULT_SETTINGS.userName ? '' : settings.userName?.trim(); // the built-in placeholder isn't a name
+  const greeting = `${hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}${name ? `, ${name}` : ''}`;
+  const trainedTodayMin = Math.round((stats.history[getLocalISODate()] || 0) / 60);
+  const plannedLeft = weekDays.filter(d => d >= new Date(new Date().setHours(0, 0, 0, 0)) && isPlannedDay(d) && !stats.history[getLocalISODate(d)]).length;
+  const todayLine = trainedTodayMin > 0 ? `You trained ${trainedTodayMin} min today. Nice work.`
+      : restToday ? 'A rest day. Your streak is safe.'
+      : stats.currentStreak > 1 ? `${stats.currentStreak} days in a row. Keep it going.`
+      : plannedLeft > 0 ? `${plannedLeft} planned ${plannedLeft === 1 ? 'day' : 'days'} left this week.`
+      : 'Ready when you are.';
+
   // One job on the left (start, and how the week is going); the exercises and recent sessions on the right
   const todayPage = (
-    <PageFrame title="Today" aside={<span className="text-[14px] font-medium text-text-muted">{dateLabel}</span>}
+    <PageFrame title={greeting} subtitle={todayLine} aside={<span className="text-[14px] font-medium text-text-muted">{dateLabel}</span>}
       hint={hint('today', 'Start runs the routine shown here; click its name to switch routines. Free session is a stopwatch with live pitch and recording.')}>
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-5 items-start">
         <div className="space-y-5">
@@ -974,6 +986,17 @@ const App: React.FC = () => {
   );
 
   const lastSession = lastResult ? sessions.find(s => s.id === lastResult.sessionId) : undefined;
+  // Best time in range ever (or this week) earns a badge on the summary; needs earlier sessions to compare with
+  const summaryBadge = useMemo(() => {
+      if (!lastSession) return undefined;
+      const pct = (x: TrainingSession) => { const st = computePitchStats(x.pitchData, x.targetRange ?? settings.targetRange); return st.median === null ? -1 : st.inRangePct; };
+      const mine = pct(lastSession), before = sessions.filter(x => x.id !== lastSession.id);
+      if (mine <= 0 || before.length === 0) return undefined;
+      if (mine > Math.max(...before.map(pct))) return 'New personal best';
+      const week = before.filter(x => x.startTime >= Date.now() - 7 * 86400000);
+      if (week.length && mine > Math.max(...week.map(pct))) return 'Best this week';
+      return undefined;
+  }, [lastSession?.id]);
 
   // Full-window focus layer: mic check → training → summary
   const focusLayer = (
@@ -1021,6 +1044,7 @@ const App: React.FC = () => {
             onStrain={handleStrain}
             onNote={handleSessionNote}
             onDone={closeSummary}
+            badge={summaryBadge}
           />
         )}
         {appState === AppState.POST_SESSION && !lastResult && (
@@ -1411,10 +1435,10 @@ const StatTile: React.FC<{ label: string; value: number | string; unit?: string;
 
 // One UI page: a large bold title, content below in cards that fill the width beside the sidebar
 const PageFrame: React.FC<{
-  title: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode;
+  title: React.ReactNode; subtitle?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode;
   hint?: { show: boolean; onDismiss: () => void; text: string };
   back?: { label: string; onClick: () => void };
-}> = ({ title, aside, children, hint, back }) => {
+}> = ({ title, subtitle, aside, children, hint, back }) => {
   // Number the cards in reading order, so CSS can stagger their entrance
   const page = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { page.current?.querySelectorAll<HTMLElement>('.glass').forEach((el, i) => el.style.setProperty('--i', String(i))); }, []);
@@ -1427,7 +1451,10 @@ const PageFrame: React.FC<{
       </button>
     )}
     <header className="flex items-end justify-between gap-6 mb-6 min-h-11">
-      <h1 className="flex-1 min-w-0 text-[34px] font-bold tracking-[-0.03em] leading-none">{title}</h1>
+      <div className="flex-1 min-w-0">
+        <h1 className="text-[34px] font-bold tracking-[-0.03em] leading-none">{title}</h1>
+        {subtitle && <p className="mt-2 text-[15px] text-text-muted">{subtitle}</p>}
+      </div>
       {aside}
     </header>
     {hint && <PageHint show={hint.show} onDismiss={hint.onDismiss}>{hint.text}</PageHint>}

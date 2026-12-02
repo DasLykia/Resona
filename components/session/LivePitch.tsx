@@ -79,9 +79,11 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
         ctx.fillStyle = colors.muted; ctx.fillText(String(t), padL - 10, y(t));
       }
 
-      // the range band
+      // the range band, brighter while the newest sample is inside it
+      const head = data[data.length - 1];
+      const headIn = !!head && head.pitch >= r.low && head.pitch <= r.high && tEnd - head.time < 300;
       const yHi = y(r.high), yLo = y(r.low);
-      ctx.globalAlpha = 0.13; ctx.fillStyle = colors.band;
+      ctx.globalAlpha = headIn ? 0.22 : 0.1; ctx.fillStyle = colors.band;
       ctx.fillRect(padL, yHi, plotW, yLo - yHi);
       ctx.globalAlpha = 0.5; ctx.strokeStyle = colors.band;
       ctx.beginPath();
@@ -100,8 +102,10 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
         if (pt.pitch <= 0 || pt.pitch < SCALE_MIN || pt.pitch > SCALE_MAX) { prev = null; continue; }
         if (prev && Math.abs(12 * Math.log2(pt.pitch / prev.pitch)) < 4 && pt.time - prev.time < 200) {
           const inBand = pt.pitch >= r.low && pt.pitch <= r.high;
-          ctx.strokeStyle = inBand ? colors.primary : colors.ink;
-          ctx.globalAlpha = inBand ? 1 : 0.55;
+          // In range: thick accent line. Outside: thin grey, so the difference reads at a glance while speaking.
+          ctx.strokeStyle = inBand ? colors.primary : colors.muted;
+          ctx.lineWidth = inBand ? 3.25 : 1.75;
+          ctx.globalAlpha = inBand ? 1 : 0.7;
           ctx.beginPath(); ctx.moveTo(x(prev.time), y(prev.pitch)); ctx.lineTo(x(pt.time), y(pt.pitch)); ctx.stroke();
         }
         prev = pt;
@@ -126,8 +130,13 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       const last = data[data.length - 1];
       if (last && last.pitch > SCALE_MIN && last.pitch < SCALE_MAX) {
         const inBand = last.pitch >= r.low && last.pitch <= r.high;
-        ctx.fillStyle = inBand ? colors.primary : colors.ink;
-        ctx.beginPath(); ctx.arc(x(last.time), y(last.pitch), 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = inBand ? colors.primary : colors.muted;
+        ctx.beginPath(); ctx.arc(x(last.time), y(last.pitch), inBand ? 5 : 4, 0, Math.PI * 2); ctx.fill();
+        if (inBand) {
+          ctx.globalAlpha = 0.3; ctx.lineWidth = 2; ctx.strokeStyle = colors.primary;
+          ctx.beginPath(); ctx.arc(x(last.time), y(last.pitch), 10, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
       }
 
       raf = requestAnimationFrame(draw);

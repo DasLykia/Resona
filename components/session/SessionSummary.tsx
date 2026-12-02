@@ -5,14 +5,21 @@ import { computePitchStats, STRAIN_LABELS } from '../../services/pitchStats';
 import { RangeBand } from './RangeBand';
 import { Button } from '../Button';
 import { RecordingPlayer } from '../RecordingPlayer';
+import { CountUp } from '../Lively';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-// Numbers in mono, units in the text face
-const Duration: React.FC<{ s: number }> = ({ s }) => {
-  const m = Math.floor(s / 60), sec = s % 60;
-  const n = (v: number) => <span className="text-text font-mono tabular-nums">{v}</span>;
-  return m ? <>{n(m)}{' '}min {n(sec)}{' '}s</> : <>{n(sec)}{' '}s</>;
+// Time in range as a ring that fills after the card appears
+const SummaryRing: React.FC<{ pct: number }> = ({ pct }) => {
+  const r = 22, c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 56 56" className="w-14 h-14 -rotate-90 shrink-0" aria-hidden="true">
+      <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" className="stroke-text/10" />
+      <motion.circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-primary"
+        strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct / 100) }}
+        transition={{ duration: 0.9, ease: EASE_OUT, delay: 0.2 }} />
+    </svg>
+  );
 };
 
 interface SessionSummaryProps {
@@ -24,9 +31,10 @@ interface SessionSummaryProps {
   onStrain: (strain: number) => void;
   onNote: (note: string) => void;
   onDone: () => void;
+  badge?: string; // "New personal best" / "Best this week", when this session earned it
 }
 
-export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, recording, xpGained, levelUpTo, onStrain, onNote, onDone }) => {
+export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, recording, xpGained, levelUpTo, onStrain, onNote, onDone, badge }) => {
   const stats = useMemo(() => computePitchStats(session.pitchData, range), [session, range]);
   const samples = useMemo(() => (session.pitchData || []).map(p => p.pitch).filter(p => p > 0), [session]);
   const [strain, setStrain] = useState<number | null>(session.healthLog?.strain ?? null);
@@ -44,18 +52,39 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
   return (
     <div className="h-full overflow-y-auto">
       <div className="max-w-[760px] mx-auto my-[6vh] glass rounded-[32px] p-8">
-        <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Session complete</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Session complete</h1>
+          {badge && (
+            <motion.span className="px-3 py-1 rounded-full bg-primary text-on-primary text-[12.5px] font-semibold"
+              initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1, transition: { duration: 0.35, ease: EASE_OUT, delay: 0.9 } }}>
+              {badge}
+            </motion.span>
+          )}
+        </div>
 
-        <p className="mt-3 text-[15px] leading-relaxed text-text-muted max-w-[60ch]">
-          You trained for <Duration s={session.duration} />.{' '}
-          {stats.median === null
-            ? 'Resona didn’t pick up any pitch this time. Check the microphone if that seems wrong.'
-            : <>
-                <span className="text-text font-mono tabular-nums">{stats.inRangePct}%</span> of your voiced time was inside{' '}
-                <span className="font-mono tabular-nums">{range.low}–{range.high}</span>{' '}Hz, with a median of{' '}
-                <span className="text-text font-mono tabular-nums">{stats.median}</span>{' '}Hz.
-              </>}
-        </p>
+        {/* The three numbers that matter, counting up, with time in range as a filling ring */}
+        <div className="mt-6 grid grid-cols-3 gap-3">
+          <div className="rounded-3xl bg-text/[0.05] p-4 flex items-center gap-4">
+            <SummaryRing pct={stats.median === null ? 0 : stats.inRangePct} />
+            <div>
+              <p className="text-[12.5px] font-semibold text-text-muted">In range</p>
+              <p className="font-mono tabular-nums text-[26px] font-bold leading-tight">{stats.median === null ? '–' : <><CountUp value={stats.inRangePct} /><span className="text-[14px] font-medium text-text-muted">%</span></>}</p>
+            </div>
+          </div>
+          <div className="rounded-3xl bg-text/[0.05] p-4">
+            <p className="text-[12.5px] font-semibold text-text-muted">Median</p>
+            <p className="mt-1 font-mono tabular-nums text-[26px] font-bold leading-tight">{stats.median === null ? '–' : <><CountUp value={stats.median} /><span className="text-[14px] font-medium text-text-muted"> Hz</span></>}</p>
+            <p className="text-[12px] text-text-muted">Range {range.low}–{range.high} Hz</p>
+          </div>
+          <div className="rounded-3xl bg-text/[0.05] p-4">
+            <p className="text-[12.5px] font-semibold text-text-muted">Time</p>
+            <p className="mt-1 font-mono tabular-nums text-[26px] font-bold leading-tight">
+              {session.duration >= 60 && <><CountUp value={Math.floor(session.duration / 60)} /><span className="text-[14px] font-medium text-text-muted"> min </span></>}
+              <CountUp value={session.duration % 60} /><span className="text-[14px] font-medium text-text-muted"> s</span>
+            </p>
+          </div>
+        </div>
+        {stats.median === null && <p className="mt-4 text-[14px] text-text-muted">Resona didn’t pick up any pitch this time. Check the microphone if that seems wrong.</p>}
 
         {stats.median !== null && (
           <div className="mt-8">
