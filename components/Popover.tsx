@@ -45,7 +45,7 @@ export const Popover: React.FC<PopoverProps> = ({ open, onClose, anchor, align =
           ref={panel}
           role="dialog"
           aria-label={label}
-          className="fixed z-[60] no-drag bg-surface border border-border rounded-2xl shadow-pop p-4"
+          className="fixed z-[60] no-drag bg-solid/90 backdrop-blur-2xl border border-[var(--glass-edge)] rounded-3xl shadow-pop p-5"
           style={{ ...pos, transformOrigin: align === 'end' ? 'top right' : 'top left' }}
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1, transition: { duration: 0.18, ease: EASE_OUT } }}

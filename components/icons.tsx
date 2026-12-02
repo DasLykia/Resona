@@ -29,3 +29,10 @@ export const IconSearch = (p: IconProps) => <Svg {...p}><circle cx="7" cy="7" r=
 export const IconMark = (p: IconProps) => (
   <Svg {...p}><path d="M4 6v4M8 3.5v9M12 5.5v5" /></Svg>
 );
+
+// Navigation
+export const IconToday = (p: IconProps) => <Svg {...p}><rect x="2.5" y="3.5" width="11" height="10" rx="2.5" /><path d="M2.5 6.75h11M5.5 2v2.5M10.5 2v2.5" /><circle cx="8" cy="10.2" r="1.1" fill="currentColor" stroke="none" /></Svg>;
+export const IconProgress = (p: IconProps) => <Svg {...p}><path d="M2.5 13.5h11" /><path d="M3.5 10.5l3-3.5 2.5 2 4-5" /></Svg>;
+export const IconRoutines = (p: IconProps) => <Svg {...p}><path d="M6 4h7.5M6 8h7.5M6 12h7.5" /><circle cx="3" cy="4" r=".95" fill="currentColor" stroke="none" /><circle cx="3" cy="8" r=".95" fill="currentColor" stroke="none" /><circle cx="3" cy="12" r=".95" fill="currentColor" stroke="none" /></Svg>;
+export const IconSettings = (p: IconProps) => <Svg {...p}><path d="M2.5 4.5h4M9.5 4.5h4M2.5 11.5h7M12.5 11.5h1" /><circle cx="8" cy="4.5" r="1.5" /><circle cx="11" cy="11.5" r="1.5" /></Svg>;
+export const IconFlame = (p: IconProps) => <Svg {...p}><path d="M8 14c2.5 0 4.25-1.7 4.25-4.1 0-2.3-1.6-3.6-2.4-5.9-.3 1.4-1 2.2-1.9 2.6C8.2 4.9 7.4 3.1 6 2c.2 2.3-2.25 3.9-2.25 7.1C3.75 12.3 5.5 14 8 14z" /></Svg>;

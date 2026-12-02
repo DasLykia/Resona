@@ -21,14 +21,14 @@ export const Journey: React.FC<{
   const milestones = sessions.filter(s => s.milestone).sort((a, b) => b.startTime - a.startTime);
 
   if (!recaps.length) {
-    return <div className="space-y-10"><p className="text-[13.5px] text-text-muted max-w-[60ch]">After your first session, each month gets a recap here. Mark a session as a milestone in Sessions and it shows up too.</p><div className="max-w-[860px]">{achievements}</div></div>;
+    return <div className="space-y-5"><p className="glass rounded-3xl p-5 text-[14px] text-text-muted">After your first session, each month gets a recap here. Mark a session as a milestone in Sessions and it shows up too.</p><div className="glass rounded-3xl p-5 max-w-[860px]">{achievements}</div></div>;
   }
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,860px)_26rem] gap-x-16 gap-y-12 items-start">
-    <div>
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-5 items-start">
+    <div className="space-y-5">
       {milestones.length === 0 && (
-        <p className="mb-8 text-[13px] text-text-muted max-w-[60ch]">Tip: open a session in Sessions and choose “Mark as milestone” to keep moments like your first time in range here.</p>
+        <p className="rounded-3xl bg-primary/[0.08] px-5 py-3.5 text-[13.5px] text-text-muted">Tip: open a session in Sessions and choose “Mark as milestone” to keep moments like your first time in range here.</p>
       )}
       {recaps.map(r => {
         const inMonth = milestones.filter(s => monthKey(s.startTime) === r.month);
@@ -36,9 +36,9 @@ export const Journey: React.FC<{
         // Small changes in the estimate are noise; only call a direction past ~3%
         const bChange = r.startBrightness && r.endBrightness ? r.endBrightness / r.startBrightness - 1 : null;
         return (
-          <section key={r.month} className="grid grid-cols-1 md:grid-cols-[11rem_minmax(0,1fr)] gap-x-10 gap-y-2 py-6 border-t border-border">
-            <h2 className="text-[15px] font-semibold">
-              {monthName(r.month)}{r.month === current && <span className="block text-[12.5px] font-normal text-text-muted">so far</span>}
+          <section key={r.month} className="glass rounded-3xl p-6">
+            <h2 className="mb-2 flex items-baseline gap-2 text-[20px] font-bold tracking-[-0.02em]">
+              {monthName(r.month)}{r.month === current && <span className="px-2 py-0.5 rounded-full bg-primary/[0.13] text-primary text-[12px] font-semibold tracking-normal">so far</span>}
             </h2>
             <div>
               <p className="text-[14px] leading-relaxed text-text-muted">
@@ -49,9 +49,9 @@ export const Journey: React.FC<{
                 {bChange !== null && <>{' '}Resonance {Math.abs(bChange) < 0.03 ? 'stayed about the same' : bChange > 0 ? 'got brighter' : 'got darker'} (<N>{r.startBrightness}</N> to <N>{r.endBrightness}</N> Hz).</>}
               </p>
               {inMonth.length > 0 && (
-                <ul className="mt-4 border-t border-border">
+                <ul className="mt-4 space-y-1.5">
                   {inMonth.map(s => (
-                    <li key={s.id} className="py-3 border-b border-border">
+                    <li key={s.id} className="px-4 py-3 rounded-2xl bg-text/[0.05]">
                       <div className="flex items-baseline gap-4 text-[13.5px]">
                         <span className="w-14 shrink-0 font-mono tabular-nums text-[12.5px] text-text-muted">{new Date(s.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                         <span className="flex-1 min-w-0 truncate"><span className="text-primary font-medium">{s.milestone}</span><span className="text-text-muted"> · {title(s)}</span></span>
@@ -70,7 +70,7 @@ export const Journey: React.FC<{
         );
       })}
     </div>
-    <div>{achievements}</div>
+    <div className="glass rounded-3xl p-5">{achievements}</div>
     </div>
   );
 };

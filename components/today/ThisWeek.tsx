@@ -26,13 +26,13 @@ export const ThisWeek: React.FC<ThisWeekProps> = ({ secondsByDay, restDays, trai
   return (
     <section>
       <div className="flex items-baseline justify-between mb-3">
-        <h2 className="text-[15px] font-semibold">This week</h2>
+        <h2 className="text-[16px] font-bold tracking-[-0.01em]">This week</h2>
         <span className="text-[13px] text-text-muted">
           <span className="whitespace-nowrap"><span className="font-mono tabular-nums text-text">{trained}</span>&nbsp;of&nbsp;<span className="font-mono tabular-nums">{planned}</span>&nbsp;planned&nbsp;{planned === 1 ? 'day' : 'days'}</span> ·{' '}
           <span className="whitespace-nowrap"><span className="font-mono tabular-nums text-text">{streak}</span>&nbsp;day streak</span>
         </span>
       </div>
-      <div className="grid grid-cols-7 border-y border-border divide-x divide-border">
+      <div className="grid grid-cols-7 gap-1.5">
         {days.map((d, i) => {
           const k = key(d), secs = secondsByDay[k] || 0, rest = !!restDays[k];
           const future = d > today, isToday = +d === +today, plannedDay = isPlanned(d);
@@ -43,19 +43,19 @@ export const ThisWeek: React.FC<ThisWeekProps> = ({ secondsByDay, restDays, trai
             : plannedDay ? 'Missed' : 'Off';
           const canToggle = !secs; // upcoming days too, so time off can be planned ahead
           return (
-            <div key={k} className="p-1">
+            <div key={k}>
               <button disabled={!canToggle} onClick={() => onToggleRest(k)}
                 aria-label={`${d.toLocaleDateString('en-US', { weekday: 'long' })}: ${state}${canToggle ? (rest ? '. Click to unmark rest day' : '. Click to mark as rest day') : ''}`}
-                className={`w-full h-14 rounded-lg px-2 py-1.5 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 enabled:active:scale-[0.97] disabled:cursor-default
-                  ${secs ? 'bg-primary/[0.16]' : rest ? 'outline outline-1 outline-dashed outline-text/40 -outline-offset-2' : 'enabled:hover:bg-text/[0.05]'}`}>
-                <span className={`text-[12px] ${isToday ? 'text-text font-semibold underline underline-offset-4 decoration-2 decoration-primary' : 'text-text-muted'}`}>{DAY_NAMES[i]}</span>
-                <span className={`text-[12.5px] ${secs ? 'text-primary font-medium font-mono tabular-nums' : state === 'Missed' ? 'text-text' : 'text-text-muted'}`}>{state}</span>
+                className={`w-full h-[72px] rounded-2xl px-2.5 py-2 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 enabled:active:scale-[0.97] disabled:cursor-default
+                  ${secs ? 'bg-primary text-on-primary' : rest ? 'bg-text/[0.03] outline outline-1 outline-dashed outline-text/35 -outline-offset-1' : isToday ? 'bg-primary/[0.12] enabled:hover:bg-primary/[0.18]' : 'bg-text/[0.05] enabled:hover:bg-text/[0.09]'}`}>
+                <span className={`text-[12px] font-semibold ${secs ? 'text-on-primary/80' : isToday ? 'text-primary' : 'text-text-muted'}`}>{DAY_NAMES[i]}</span>
+                <span className={`text-[13px] ${secs ? 'font-semibold font-mono tabular-nums' : state === 'Missed' ? 'text-text font-medium' : 'text-text-muted'}`}>{state}</span>
               </button>
             </div>
           );
         })}
       </div>
-      <div className="mt-2 flex items-baseline justify-between gap-4">
+      <div className="mt-3 flex items-center justify-between gap-4">
         <p className="text-[12.5px] text-text-muted">Click a day to mark it as a rest day. Rest never breaks your streak.</p>
         <TimeOff onConfirm={onTimeOff} />
       </div>
@@ -79,7 +79,7 @@ const TimeOff: React.FC<{ onConfirm: (from: string, to: string) => void }> = ({ 
   return (
     <>
       <button ref={trigger} onClick={() => { setFrom(today); setTo(addDays(today, 6)); setOpen(o => !o); }} aria-expanded={open}
-        className="shrink-0 relative before:absolute before:-inset-1.5 before:content-[''] text-[12.5px] text-text-muted hover:text-text underline decoration-border-strong underline-offset-[3px] transition-colors">
+        className="shrink-0 relative h-8 px-3.5 rounded-full text-[13px] font-semibold text-primary bg-primary/[0.13] hover:bg-primary/[0.2] transition-colors">
         Take time off
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={trigger} align="end" label="Take time off">

@@ -26,21 +26,26 @@
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --radius-control: 6px;
-  --radius-surface: 10px;
-  --sidebar-w: 216px;
+  --radius-control: 999px;
+  --radius-surface: 26px;
+  --sidebar-w: 248px;
   --titlebar-h: 36px;
 }
 
 :root,
 :root[data-mode='light'] {
   color-scheme: light;
-  --bg-app: oklch(from var(--accent-src) 0.985 0.003 h);
-  --bg-sidebar: oklch(from var(--accent-src) 0.952 0.014 h);
-  --bg-surface: oklch(from var(--accent-src) 0.997 0.002 h);
-  --bg-panel: oklch(from var(--accent-src) 0.945 0.007 h);
-  --border-color: oklch(from var(--accent-src) 0.25 0.03 h / 0.12);
-  --border-strong: oklch(from var(--accent-src) 0.25 0.03 h / 0.2);
+  --bg-app: oklch(from var(--accent-src) 0.955 0.012 h);
+  --bg-sidebar: oklch(1 0 0 / 0.55);
+  --bg-surface: oklch(1 0 0 / 0.7);
+  --bg-solid: oklch(from var(--accent-src) 0.995 0.003 h);
+  --bg-panel: oklch(from var(--accent-src) 0.93 0.02 h);
+  --border-color: oklch(from var(--accent-src) 0.25 0.03 h / 0.09);
+  --border-strong: oklch(from var(--accent-src) 0.25 0.03 h / 0.18);
+  --glass-edge: oklch(1 0 0 / 0.75);
+  --glow-a: oklch(from var(--accent-src) 0.8 0.12 h / 0.45);
+  --glow-b: oklch(from var(--accent2-src) 0.85 0.1 h / 0.3);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.04), 0 12px 32px -14px oklch(from var(--accent-src) 0.3 0.08 h / 0.22);
   --text-main: oklch(from var(--accent-src) 0.22 0.015 h);
   --text-muted: oklch(from var(--accent-src) 0.48 0.014 h);
   --col-primary: oklch(from var(--accent-src) 0.53 min(c, var(--chroma-cap)) h);
@@ -48,18 +53,23 @@
   --on-primary: oklch(0.99 0 0);
   --col-secondary: oklch(from var(--accent2-src) 0.56 min(c, 0.14) h);
   --col-danger: oklch(0.55 0.19 25);
-  --shadow-pop: 0 1px 2px oklch(0 0 0 / 0.06), 0 8px 24px -6px oklch(0 0 0 / 0.16);
+  --shadow-pop: 0 1px 2px oklch(0 0 0 / 0.06), 0 18px 48px -12px oklch(0 0 0 / 0.22);
 }
 
 :root[data-mode='dark'] {
   color-scheme: dark;
   /* Dark depth: lighter = closer. Sidebar sits lowest, popovers highest. */
-  --bg-app: oklch(from var(--accent-src) 0.2 0.006 h);
-  --bg-sidebar: oklch(from var(--accent-src) 0.165 0.012 h);
-  --bg-surface: oklch(from var(--accent-src) 0.245 0.008 h);
-  --bg-panel: oklch(from var(--accent-src) 0.27 0.009 h);
+  --bg-app: oklch(from var(--accent-src) 0.135 0.012 h);
+  --bg-sidebar: oklch(from var(--accent-src) 0.22 0.014 h / 0.55);
+  --bg-surface: oklch(from var(--accent-src) 0.24 0.014 h / 0.62);
+  --bg-solid: oklch(from var(--accent-src) 0.24 0.014 h);
+  --bg-panel: oklch(from var(--accent-src) 0.3 0.02 h);
   --border-color: oklch(from var(--accent-src) 0.97 0.02 h / 0.08);
   --border-strong: oklch(from var(--accent-src) 0.97 0.02 h / 0.15);
+  --glass-edge: oklch(1 0 0 / 0.08);
+  --glow-a: oklch(from var(--accent-src) 0.45 0.12 h / 0.4);
+  --glow-b: oklch(from var(--accent2-src) 0.45 0.1 h / 0.25);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3), 0 16px 40px -16px oklch(0 0 0 / 0.6);
   --text-main: oklch(from var(--accent-src) 0.95 0.006 h);
   --text-muted: oklch(from var(--accent-src) 0.7 0.012 h);
   --col-primary: oklch(from var(--accent-src) 0.72 min(c, var(--chroma-cap)) h);
@@ -67,14 +77,27 @@
   --on-primary: oklch(from var(--accent-src) 0.2 0.03 h);
   --col-secondary: oklch(from var(--accent2-src) 0.74 min(c, 0.13) h);
   --col-danger: oklch(0.68 0.17 25);
-  --shadow-pop: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -8px oklch(0 0 0 / 0.55);
+  --shadow-pop: 0 1px 2px oklch(0 0 0 / 0.3), 0 20px 56px -12px oklch(0 0 0 / 0.7);
 }
 
-/* In Electron the sidebar lets Windows Mica show through */
-:root.mica { background: transparent; }
-:root.mica body { background: transparent; }
-:root.mica[data-mode='light'] { --bg-sidebar: oklch(from var(--accent-src) 0.96 0.02 h / 0.5); }
-:root.mica[data-mode='dark'] { --bg-sidebar: oklch(from var(--accent-src) 0.16 0.02 h / 0.45); }
+/* Frosted glass, One UI style: translucent fill, blur of what's behind, a light top edge */
+.glass {
+  background: var(--bg-surface);
+  backdrop-filter: blur(28px) saturate(1.5);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow-card);
+}
+/* The hero card's accent wash, like a One UI widget */
+.hero-tint {
+  background-image: linear-gradient(135deg, color-mix(in oklch, var(--col-primary) 24%, transparent), color-mix(in oklch, var(--col-secondary) 8%, transparent) 70%);
+}
+/* Soft glow behind everything, in the accent colours, so the glass has something to blur */
+.canvas-glow {
+  background:
+    radial-gradient(60% 55% at 8% 0%, var(--glow-a), transparent 70%),
+    radial-gradient(50% 50% at 100% 100%, var(--glow-b), transparent 70%),
+    var(--bg-app);
+}
 
 html, body, #root { height: 100%; }
 
@@ -83,8 +106,8 @@ body {
   background-color: var(--bg-app);
   color: var(--text-main);
   font-family: 'Geist', 'Segoe UI Variable Text', system-ui, sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 14.5px;
+  line-height: 1.5;
   font-feature-settings: 'ss01', 'cv11';
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -137,3 +160,11 @@ input.seek::-webkit-slider-thumb {
 }
 input.seek:hover::-webkit-slider-thumb, input.seek:focus-visible::-webkit-slider-thumb { opacity: 1; }
 input.seek:focus-visible { border-radius: 6px; }
+
+/* Range sliders, One UI style: a thick rounded track filled up to a round thumb */
+input[type='range']:not(.seek) { appearance: none; height: 22px; background: transparent; cursor: pointer; }
+input[type='range']:not(.seek)::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: color-mix(in oklch, var(--text-main) 12%, transparent); }
+input[type='range']:not(.seek)::-webkit-slider-thumb {
+  appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%;
+  background: var(--bg-solid); border: 5px solid var(--col-primary); box-shadow: 0 1px 3px oklch(0 0 0 / 0.25);
+}

@@ -88,7 +88,7 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
           type="search" value={query} onChange={e => setQuery(e.target.value)}
           placeholder="Search by date, routine or note"
           aria-label="Search sessions"
-          className="h-8 w-72 max-w-full rounded-lg border border-border-strong bg-surface px-3 text-[13px] outline-none focus:border-primary transition-colors placeholder:text-text-muted"
+          className="h-10 w-80 max-w-full rounded-full border border-border bg-solid/60 px-4 text-[13px] outline-none focus:border-primary transition-colors placeholder:text-text-muted"
         />
         <div className="flex items-center gap-2">
           {selecting ? (
@@ -123,7 +123,7 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
             <motion.li key={s.id} id={`session-${s.id}`} layout="position"
               variants={{ hidden: { opacity: 0, y: 4 }, shown: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } } }}
               transition={{ layout: { duration: 0.22, ease: [0.65, 0, 0.35, 1] } }}
-              className={`border-b border-border transition-colors duration-700 ${flashId === s.id ? 'bg-primary/[0.06]' : wide && open ? 'bg-text/[0.05]' : ''}`}>
+              className={`border-b border-border transition-colors duration-700 ${flashId === s.id ? 'bg-primary/[0.06]' : wide && open ? 'bg-primary/[0.12] rounded-2xl border-transparent' : ''}`}>
               <div className="flex items-center">
                 {selecting && (
                   <input type="checkbox" className="ml-1 mr-3 shrink-0" checked={selected.has(s.id)} onChange={() => toggleSel(s.id)}
@@ -258,7 +258,7 @@ const MilestoneRow: React.FC<{ value?: string; onSave: (title: string | undefine
       <div className="flex items-center gap-2">
         <input autoFocus value={draft} onChange={e => setDraft(e.target.value)} maxLength={80} placeholder="e.g. First time over 200 Hz" aria-label="Milestone title"
           onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false); }}
-          className="flex-1 min-w-0 h-8 rounded-lg border border-border-strong focus:border-primary bg-surface px-2.5 text-[13.5px] outline-none transition-colors placeholder:text-text-muted" />
+          className="flex-1 min-w-0 h-9 rounded-full border border-border focus:border-primary bg-surface px-2.5 text-[13.5px] outline-none transition-colors placeholder:text-text-muted" />
         <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
         <Button size="sm" onClick={save}>Save</Button>
       </div>

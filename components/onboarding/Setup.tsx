@@ -43,20 +43,20 @@ export const Setup: React.FC<SetupProps> = ({ isUpdate, currentRange, trainingDa
 
   const steps = [
     <div key="direction">
-      <h1 className="text-[26px] font-semibold tracking-[-0.02em]">What are you training toward?</h1>
+      <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">What are you training toward?</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-text-muted max-w-[56ch]">
         {isUpdate && 'Resona has a new look, and your sessions and recordings stay exactly as they are. '}
         This sets a starting target range and adds a matching routine. Both are easy to change later.
       </p>
-      <div role="radiogroup" aria-label="Training goal" className="mt-8 border-t border-border">
+      <div role="radiogroup" aria-label="Training goal" className="mt-7 space-y-2">
         {VOICE_DIRECTIONS.map(d => {
           const on = direction === d.key;
           return (
             <button key={d.key} role="radio" aria-checked={on} onClick={() => setDirection(d.key)}
-              className={`relative w-full flex items-center gap-4 py-3.5 pl-4 pr-3 border-b border-border text-left transition-colors duration-150 hover:bg-text/[0.03] ${on ? 'bg-primary/[0.06]' : ''}`}>
-              {on && <motion.span layoutId="setup-choice" className="absolute left-0 top-1/2 -mt-3 h-6 w-[3px] rounded-full bg-primary" transition={{ duration: 0.22, ease: [0.65, 0, 0.35, 1] }} />}
+              className={`relative w-full flex items-center gap-4 py-3.5 pl-5 pr-4 rounded-2xl text-left transition-colors duration-150 ${on ? 'bg-primary/[0.13] ring-1 ring-primary/40' : 'bg-text/[0.05] hover:bg-text/[0.08]'}`}>
+              <span className={`w-5 h-5 shrink-0 rounded-full border-2 grid place-items-center transition-colors ${on ? 'border-primary' : 'border-text/30'}`}>{on && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}</span>
               <span className="flex-1 min-w-0">
-                <span className={`block text-[14px] ${on ? 'font-medium text-text' : 'text-text'}`}>{d.label}</span>
+                <span className={`block text-[14.5px] font-semibold ${on ? 'text-primary' : 'text-text'}`}>{d.label}</span>
                 <span className="block text-[13px] text-text-muted">{d.detail}</span>
               </span>
               {d.range && <span className="font-mono tabular-nums text-[13px] text-text-muted whitespace-nowrap">{d.range.low}–{d.range.high}&nbsp;Hz</span>}
@@ -73,7 +73,7 @@ export const Setup: React.FC<SetupProps> = ({ isUpdate, currentRange, trainingDa
               {([['Low', low, setLow], ['High', high, setHigh]] as const).map(([label, v, set]) => (
                 <label key={label} className="w-28">
                   <span className="block text-[12px] text-text-muted mb-1">{label}</span>
-                  <span className="flex items-center h-8 rounded-lg border border-border-strong focus-within:border-primary bg-surface px-2.5 transition-colors">
+                  <span className="flex items-center h-10 rounded-full border border-border focus-within:border-primary bg-solid/60 px-4 transition-colors">
                     <input type="number" value={v} onChange={e => set(e.target.value)} aria-label={`${label} end of your range`}
                       className="w-full bg-transparent outline-none font-mono tabular-nums text-[13px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
                     <span className="text-[12px] text-text-muted">Hz</span>
@@ -88,7 +88,7 @@ export const Setup: React.FC<SetupProps> = ({ isUpdate, currentRange, trainingDa
     </div>,
 
     <div key="days">
-      <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Which days do you want to train?</h1>
+      <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Which days do you want to train?</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-text-muted max-w-[56ch]">
         Your streak only counts these days, so resting on the others never breaks it. With no days picked, every day counts.
       </p>
@@ -100,7 +100,7 @@ export const Setup: React.FC<SetupProps> = ({ isUpdate, currentRange, trainingDa
   return (
     <div className="h-full overflow-y-auto">
       {step < 2 ? (
-        <div className="max-w-[600px] mx-auto px-12 pt-[10vh] pb-10">
+        <div className="max-w-[640px] mx-auto my-[8vh] glass rounded-[32px] p-8">
           <div className="relative">
             <AnimatePresence mode="popLayout" initial={false} custom={dir}>
               <motion.div key={step}

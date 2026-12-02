@@ -62,17 +62,16 @@ export const RoutinePage: React.FC<RoutinePageProps> = ({ routine, routines, act
 // The Routines page: every routine as one row; click to edit
 // selectedId: wide layout, where the list is a narrow column beside the editor (details go on a second line)
 export const RoutineList: React.FC<{ routines: Routine[]; plan: WeekPlan; todayId: string | null; onOpen: (id: string) => void; selectedId?: string }> = ({ routines, plan, todayId, onOpen, selectedId }) => selectedId !== undefined ? (
-  <ul className="border-t border-border" aria-label="Routines">
+  <ul className="glass rounded-3xl p-2 space-y-1" aria-label="Routines">
     {routines.map(r => {
       const on = r.id === selectedId;
       return (
         <li key={r.id}>
           <button onClick={() => onOpen(r.id)} aria-current={on ? 'true' : undefined}
-            className={`relative w-full text-left px-3 py-3 border-b border-border transition-colors ${on ? 'bg-text/[0.06]' : 'hover:bg-text/[0.03]'}`}>
-            {on && <span className="absolute left-0 top-1/2 -mt-3 h-6 w-[3px] rounded-full bg-primary" />}
-            <span className="flex items-baseline gap-3">
-              <span className="flex-1 min-w-0 truncate text-[14px] font-medium">{r.name || 'Untitled routine'}</span>
-              {r.id === todayId && <span className="text-[12.5px] text-primary">Today</span>}
+            className={`relative w-full text-left px-4 py-3 rounded-2xl transition-colors ${on ? 'bg-primary/[0.14]' : 'hover:bg-text/[0.05]'}`}>
+            <span className="flex items-center gap-3">
+              <span className={`flex-1 min-w-0 truncate text-[14.5px] font-semibold ${on ? 'text-primary' : ''}`}>{r.name || 'Untitled routine'}</span>
+              {r.id === todayId && <span className="px-2 py-0.5 rounded-full bg-primary text-on-primary text-[11.5px] font-semibold">Today</span>}
             </span>
             <span className="block mt-0.5 text-[12.5px] text-text-muted truncate">
               {daysLabel(plan, r.id) || 'Not planned'} · {r.blocks.length ? routineLength(r) : 'No exercises'}
@@ -83,13 +82,13 @@ export const RoutineList: React.FC<{ routines: Routine[]; plan: WeekPlan; todayI
     })}
   </ul>
 ) : (
-  <ul className="border-t border-border">
+  <ul className="glass rounded-3xl p-2 space-y-1">
     {routines.map(r => (
       <li key={r.id}>
         <button onClick={() => onOpen(r.id)}
-          className="w-full flex items-baseline gap-4 px-3 -mx-3 py-3.5 border-b border-border text-left rounded-none hover:bg-text/[0.03] transition-colors">
-          <span className="flex-1 min-w-0 truncate text-[14px] font-medium">{r.name || 'Untitled routine'}</span>
-          {r.id === todayId && <span className="text-[13px] text-primary">Today</span>}
+          className="w-full flex items-center gap-4 px-4 py-3.5 text-left rounded-2xl hover:bg-text/[0.05] transition-colors">
+          <span className="flex-1 min-w-0 truncate text-[14.5px] font-semibold">{r.name || 'Untitled routine'}</span>
+          {r.id === todayId && <span className="px-2 py-0.5 rounded-full bg-primary text-on-primary text-[11.5px] font-semibold">Today</span>}
           <span className="w-40 text-right text-[13px] text-text-muted truncate">{daysLabel(plan, r.id) || 'Not planned'}</span>
           <span className="w-28 text-right text-[13px] text-text-muted">{r.blocks.length ? routineLength(r) : 'No exercises'}</span>
         </button>
@@ -102,16 +101,16 @@ export const RoutineList: React.FC<{ routines: Routine[]; plan: WeekPlan; todayI
 export const WeekPlanEditor: React.FC<{ plan: WeekPlan; routines: Routine[]; onChange: (p: WeekPlan) => void }> = ({ plan, routines, onChange }) => {
   const today = new Date().getDay();
   return (
-    <section className="mb-12">
-      <h2 className="text-[15px] font-semibold">Week plan</h2>
-      <p className="mt-1 text-[13px] text-text-muted">Which routine Start runs on each day. Rest days never break your streak.</p>
-      <div className="mt-4 grid grid-cols-7 border-y border-border divide-x divide-border">
+    <section className="glass rounded-3xl p-5 mb-5">
+      <h2 className="text-[16px] font-bold tracking-[-0.01em]">Week plan</h2>
+      <p className="mt-0.5 text-[13.5px] text-text-muted">Which routine Start runs on each day. Rest days never break your streak.</p>
+      <div className="mt-4 grid grid-cols-7 gap-2">
         {ORDER.map(d => (
-          <label key={d} className="block p-2">
-            <span className={`block mb-1.5 text-[12px] ${d === today ? 'text-text font-semibold underline underline-offset-4 decoration-2 decoration-primary' : 'text-text-muted'}`}>{SHORT[d]}</span>
+          <label key={d} className={`block p-2.5 rounded-2xl ${d === today ? 'bg-primary/[0.13]' : 'bg-text/[0.05]'}`}>
+            <span className={`block mb-2 px-1 text-[12.5px] font-semibold ${d === today ? 'text-primary' : 'text-text-muted'}`}>{SHORT[d]}{d === today && ' · Today'}</span>
             <select value={plan[d] ?? ''} aria-label={`Routine on ${FULL[d]}`}
               onChange={e => onChange(plan.map((x, i) => (i === d ? e.target.value || null : x)))}
-              className={`w-full h-8 rounded-lg border border-border-strong bg-surface px-1.5 text-[13px] outline-none focus:border-primary transition-colors truncate ${plan[d] ? '' : 'text-text-muted'}`}>
+              className={`w-full h-9 rounded-full border border-border bg-solid/70 px-3 text-[13px] font-medium outline-none focus:border-primary transition-colors truncate ${plan[d] ? '' : 'text-text-muted'}`}>
               <option value="">Rest</option>
               {routines.map(r => <option key={r.id} value={r.id}>{r.name || 'Untitled routine'}</option>)}
             </select>
@@ -127,10 +126,10 @@ export const NewRoutineMenu: React.FC<{ onCreate: (r: Routine) => void }> = ({ o
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const pick = (r: Routine) => { onCreate(r); setOpen(false); };
-  const item = 'w-full text-left px-3 py-2 rounded-lg hover:bg-text/[0.06] transition-colors';
+  const item = 'w-full text-left px-3.5 py-2.5 rounded-2xl hover:bg-text/[0.06] transition-colors';
   return (
     <>
-      <Button ref={trigger} variant="secondary" onClick={() => setOpen(o => !o)} aria-expanded={open}>New routine</Button>
+      <Button ref={trigger} onClick={() => setOpen(o => !o)} aria-expanded={open}>+ New routine</Button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={trigger} align="end" label="New routine">
         <div className="w-72 -m-2">
           <button className={item} onClick={() => pick({ id: newId(), name: 'New routine', blocks: [] })}>
@@ -157,7 +156,7 @@ export const RoutinePicker: React.FC<{ routines: Routine[]; activeId: string; on
   return (
     <>
       <button ref={trigger} onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className="group inline-flex items-baseline gap-2 max-w-full text-[17px] font-semibold tracking-[-0.01em] rounded-md -mx-1 px-1 hover:bg-text/[0.05] transition-colors">
+        className="group inline-flex items-center gap-2 max-w-full text-[26px] font-bold tracking-[-0.02em] rounded-xl -mx-2 px-2 hover:bg-text/[0.06] transition-colors">
         <span className="truncate">{active?.name}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0 text-text-muted group-hover:text-text transition-colors">
           <path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

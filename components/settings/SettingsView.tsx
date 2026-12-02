@@ -16,9 +16,9 @@ const DAY_INDEX = [1, 2, 3, 4, 5, 6, 0]; // Monday first; stored as JS getDay() 
 
 // One scrolling page; each group has a heading the command menu can jump to
 const Group: React.FC<{ id?: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
-  <section id={id ? `settings-${id}` : undefined} className="mt-10 first:mt-0 scroll-mt-6">
-    <h2 className="text-[15px] font-semibold mb-2">{title}</h2>
-    <div className="border-t border-border">{children}</div>
+  <section id={id ? `settings-${id}` : undefined} className="glass rounded-3xl px-5 pt-4 pb-1 mb-5 break-inside-avoid scroll-mt-6">
+    <h2 className="text-[16px] font-bold tracking-[-0.01em] mb-1">{title}</h2>
+    <div className="[&>*:last-child]:border-b-0">{children}</div>
   </section>
 );
 
@@ -44,7 +44,7 @@ const BackgroundGroup: React.FC<{ settings: AppSettings; update: (patch: Partial
         {installed && reminder.on && (
           <input id="reminder-time" type="time" value={reminder.time} aria-label="Reminder time"
             onChange={e => e.target.value && update({ reminder: { ...reminder, time: e.target.value } })}
-            className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-[13px] font-mono tabular-nums outline-none focus:border-primary transition-colors" />
+            className="h-9 rounded-full border border-border bg-solid/70 px-3.5 text-[13px] font-mono tabular-nums outline-none focus:border-primary transition-colors" />
         )}
         {installed && <Switch label="Training reminder" checked={reminder.on} onChange={on => {
           // The reminder needs Resona running, so it brings the tray with it
@@ -60,7 +60,7 @@ const BackgroundGroup: React.FC<{ settings: AppSettings; update: (patch: Partial
 const Row: React.FC<{ label: string; hint?: React.ReactNode; children: React.ReactNode; htmlFor?: string }> = ({ label, hint, children, htmlFor }) => (
   <div className="flex items-center justify-between gap-8 py-3.5 border-b border-border">
     <div className="min-w-0">
-      <label htmlFor={htmlFor} className="block text-[13.5px] text-text">{label}</label>
+      <label htmlFor={htmlFor} className="block text-[14.5px] font-medium text-text">{label}</label>
       {hint && <p className="mt-0.5 text-[12.5px] leading-snug text-text-muted max-w-[52ch]">{hint}</p>}
     </div>
     <div className="shrink-0 flex items-center gap-3">{children}</div>
@@ -101,7 +101,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, st
   const canUse = (t: ColorTheme) => unlockedAll || stats.level >= THEMES[t].unlockLevel;
 
   return (
-    <div>
+    <div className="xl:columns-2 gap-5">
       <Group id="appearance" title="Appearance">
         <Row label="Interface size" hint={window.resonaWindow ? 'Auto makes everything larger on very wide (4K) windows. Ctrl + and Ctrl − change it, Ctrl 0 goes back to Auto.' : 'Only works in the installed app.'}>
           <Segmented label="Interface size" value={settings.uiScale ?? 'auto'} onChange={uiScale => update({ uiScale })}
@@ -163,7 +163,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, st
       <Group id="microphone" title="Microphone">
         <Row label="Input device" htmlFor="mic">
           <select id="mic" value={settings.inputDeviceId} onChange={e => update({ inputDeviceId: e.target.value })}
-            className="h-8 w-64 rounded-lg border border-border-strong bg-surface px-2.5 text-[13px] outline-none focus:border-primary transition-colors">
+            className="h-9 w-64 rounded-full border border-border bg-solid/70 px-3.5 text-[13px] font-medium outline-none focus:border-primary transition-colors">
             <option value="default">System default</option>
             {devices.filter(d => d.deviceId && d.deviceId !== 'default').map(d => (
               <option key={d.deviceId} value={d.deviceId}>{d.label || `Microphone ${d.deviceId.slice(0, 4)}`}</option>

@@ -53,31 +53,31 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ open, onClose, command
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[70] flex justify-center items-start pt-[14vh] px-6 bg-black/20 no-drag"
+        <motion.div className="fixed inset-0 z-[70] flex justify-center items-start pt-[14vh] px-6 bg-black/35 backdrop-blur-[3px] no-drag"
           initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.15 } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}
           onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
           <motion.div role="dialog" aria-label="Command menu" aria-modal="true"
-            className="w-full max-w-[560px] bg-surface border border-border rounded-2xl shadow-pop overflow-hidden"
+            className="w-full max-w-[560px] bg-solid/90 backdrop-blur-2xl border border-[var(--glass-edge)] rounded-[28px] shadow-pop overflow-hidden"
             initial={{ opacity: 0, scale: 0.97, y: -6 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.18, ease: EASE_OUT } }}
             exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.14, ease: EASE_OUT } }}>
-            <div className="flex items-center gap-3 px-4 h-12 border-b border-border">
+            <div className="flex items-center gap-3 px-5 h-14 border-b border-border">
               <IconSearch className="text-text-muted shrink-0" />
               <input autoFocus value={query} onChange={e => setQuery(e.target.value)} onKeyDown={onKey}
                 placeholder="Go to a page, start a session, find a date…"
                 role="combobox" aria-expanded="true" aria-controls="command-list" aria-activedescendant={results[active] ? `cmd-${results[active].id}` : undefined}
                 className="flex-1 bg-transparent outline-none text-[14.5px] placeholder:text-text-muted" />
             </div>
-            <div ref={list} id="command-list" role="listbox" className="max-h-[50vh] overflow-y-auto p-1.5">
+            <div ref={list} id="command-list" role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
               {results.length === 0 && <p className="px-3 py-6 text-[13.5px] text-text-muted">Nothing matches “{query}”.</p>}
               {results.map((c, i) => {
                 const header = c.group !== lastGroup ? (lastGroup = c.group) : null;
                 return (
                   <React.Fragment key={c.id}>
-                    {header && <div className="px-3 pt-2.5 pb-1 text-[12px] text-text-muted">{header}</div>}
+                    {header && <div className="px-3 pt-2.5 pb-1 text-[12px] font-semibold text-text-muted">{header}</div>}
                     <div id={`cmd-${c.id}`} role="option" aria-selected={i === active} data-index={i}
                       onMouseMove={() => setActive(i)} onClick={() => run(c)}
-                      className={`flex items-baseline justify-between gap-4 px-3 py-2 rounded-lg cursor-pointer text-[13.5px] ${i === active ? 'bg-text/[0.07]' : ''}`}>
+                      className={`flex items-baseline justify-between gap-4 px-3.5 py-2.5 rounded-2xl cursor-pointer text-[13.5px] ${i === active ? 'bg-primary/[0.13] text-primary font-medium' : ''}`}>
                       <span className="truncate">{c.label}</span>
                       {c.detail && <span className="shrink-0 text-[12.5px] text-text-muted">{c.detail}</span>}
                     </div>

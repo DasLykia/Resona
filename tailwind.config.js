@@ -16,6 +16,7 @@ export default {
         background: token('--bg-app'),
         sidebar: token('--bg-sidebar'),
         surface: token('--bg-surface'),
+        solid: token('--bg-solid'),
         'surface-highlight': token('--bg-panel'),
         primary: token('--col-primary'),
         'primary-hover': token('--col-primary-hover'),
@@ -31,15 +32,16 @@ export default {
         sans: ['Geist', 'Segoe UI Variable Text', 'system-ui', 'sans-serif'],
         mono: ['Geist Mono', 'Consolas', 'monospace'],
       },
-      // Small, concentric radii: controls 6px, surfaces 10px. Old rounded-2xl/3xl usages shrink with this.
+      // One UI radii: soft rows 12px, controls are pills, cards 26px
       borderRadius: {
-        lg: '6px',
-        xl: '8px',
-        '2xl': '10px',
-        '3xl': '12px',
+        lg: '12px',
+        xl: '16px',
+        '2xl': '22px',
+        '3xl': '26px',
       },
       boxShadow: {
         pop: 'var(--shadow-pop)',
+        card: 'var(--shadow-card)',
       },
       transitionTimingFunction: {
         out: 'var(--ease-out)',
