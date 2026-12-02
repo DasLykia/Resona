@@ -35,8 +35,9 @@ interface SessionListProps {
 export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title, highlight, syncDelete, onUpdateNote, onSetMilestone, onDelete, onBulkDelete, onRemoveRecording }) => {
   const [query, setQuery] = useState('');
   const [flashId, setFlashId] = useState<string | null>(null); // brief tint on the row you jumped to
-  const [openId, setOpenId] = useState<string | null>(null);
   const wide = useWide();
+  // Wide: the newest session is open from the first frame, so the card doesn't grow once the detail appears
+  const [openId, setOpenId] = useState<string | null>(() => (wide ? sessions[0]?.id ?? null : null));
   // A detail pane is never empty when there's something to show: start on the newest session
   useEffect(() => { if (wide && !openId && sessions[0]) setOpenId(sessions[0].id); }, [wide, openId, sessions]);
   const [selecting, setSelecting] = useState(false);
@@ -74,15 +75,15 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
   const stopSelecting = () => { setSelecting(false); setSelected(new Set()); };
 
   if (sessions.length === 0) {
-    return <p className="text-[13.5px] text-text-muted">Your sessions will be listed here, newest first, each with its recording, pitch and notes.</p>;
+    return <p className="glass rounded-3xl p-5 text-[14px] text-text-muted">Your sessions will be listed here, newest first, each with its recording, pitch and notes.</p>;
   }
 
   const openSession = wide ? sessions.find(s => s.id === openId) : undefined;
 
   return (
     // Wide windows: list + detail pane (like Mail). Narrow: the row expands in place.
-    <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_34rem] gap-x-12 items-start">
-    <div className="min-w-0">
+    <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_34rem] gap-5 items-start">
+    <div className="min-w-0 glass rounded-3xl p-5">
       <div className="flex items-center justify-between gap-4 mb-3">
         <input
           type="search" value={query} onChange={e => setQuery(e.target.value)}
@@ -170,14 +171,14 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
     </div>
 
     {wide && (
-      <aside className="sticky top-0 pt-11 min-w-0" aria-label="Session details">
+      <aside className="sticky top-6 min-w-0 glass rounded-3xl p-6" aria-label="Session details">
         <AnimatePresence mode="wait" initial={false}>
           {openSession ? (
             <motion.div key={openSession.id}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
               exit={{ opacity: 0, transition: { duration: 0.12 } }}>
-              <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title(openSession)}</h2>
+              <h2 className="text-[20px] font-bold tracking-[-0.02em]">{title(openSession)}</h2>
               <p className="mt-0.5 mb-4 text-[13px] text-text-muted">
                 {new Date(openSession.startTime).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} at{' '}
                 {new Date(openSession.startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
