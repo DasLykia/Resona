@@ -5,6 +5,7 @@ import { parseDuration } from '../../services/routines';
 import { Button } from '../Button';
 import { ConfirmButton } from '../ConfirmButton';
 import { IconGrip } from '../icons';
+import { ExerciseBadge } from '../Badges';
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 // No width here: each field sets its own (a shared w-full would override the duration's w-16)
@@ -127,7 +128,8 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolea
 
       {!expanded ? (
         <button onClick={onToggle} aria-expanded={false} aria-label={`Edit ${block.title || 'exercise'}`}
-          className="min-w-0 flex items-baseline gap-4 rounded-md -mx-2 px-2 py-1.5 text-left hover:bg-text/[0.04] transition-colors">
+          className="min-w-0 flex items-center gap-3 rounded-xl -mx-2 px-2 py-1 text-left hover:bg-text/[0.04] transition-colors">
+          <ExerciseBadge title={block.title} size="sm" />
           <span className="shrink-0 max-w-[45%] truncate text-[14px] font-medium">{block.title || 'Untitled exercise'}</span>
           <span className="flex-1 min-w-0 truncate text-[13px] text-text-muted">{block.description.split('\n')[0]}</span>
           {phrases > 0 && <span className="shrink-0 text-[12.5px] text-text-muted">{phrases} {phrases === 1 ? 'phrase' : 'phrases'}</span>}

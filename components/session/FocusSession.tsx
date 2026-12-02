@@ -5,6 +5,7 @@ import { Button } from '../Button';
 import { LivePitch } from './LivePitch';
 import { RangeEditor } from './RangeEditor';
 import { BrightnessMeter } from './BrightnessMeter';
+import { ExerciseBadge } from '../Badges';
 import { resonanceGoal } from '../../services/resonance';
 import { IconChevronLeft, IconChevronRight, IconNext, IconPause, IconPlay, IconPrev } from '../icons';
 
@@ -156,7 +157,9 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: EASE_OUT } }}
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.19, ease: EASE_OUT } }}
               >
-                {isRoutine && <p className="text-[13px] font-semibold text-primary">Exercise {index + 1} of {blocks.length}</p>}
+                {isRoutine && block && (
+                  <p className="flex items-center gap-2.5 text-[13px] font-semibold text-primary"><ExerciseBadge title={block.title} size="sm" />Exercise {index + 1} of {blocks.length}</p>
+                )}
                 <h1 className="mt-1 text-[34px] font-bold tracking-[-0.03em] leading-[1.1]">
                   {block?.title ?? 'Free session'}
                 </h1>
