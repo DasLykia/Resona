@@ -911,7 +911,7 @@ const App: React.FC = () => {
             <motion.li key={b.id}
               variants={{ hidden: { opacity: 0, y: 4 }, shown: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } } }}
               className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-2.5 rounded-2xl hover:bg-text/[0.04] transition-colors">
-              <ExerciseBadge title={b.title} />
+              <ExerciseBadge title={b.title} icon={b.icon} />
               <span className="min-w-0">
                 <span className="block text-[14.5px] font-semibold truncate">{b.title}</span>
                 {b.description && <span className="block mt-0.5 text-[13px] leading-relaxed text-text-muted line-clamp-2">{b.description}</span>}

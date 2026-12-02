@@ -18,12 +18,16 @@ export const Popover: React.FC<PopoverProps> = ({ open, onClose, anchor, align =
   const panel = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left?: number; right?: number }>({ top: 0 });
 
+  const [above, setAbove] = useState(false);
   useLayoutEffect(() => {
     if (!open || !anchor.current) return;
     const r = anchor.current.getBoundingClientRect();
-    setPos(align === 'end'
-      ? { top: r.bottom + 6, right: window.innerWidth - r.right }
-      : { top: r.bottom + 6, left: r.left });
+    // Opens below the trigger; flips above when it wouldn't fit (offsetHeight ignores the entrance scale)
+    const h = panel.current?.offsetHeight ?? 0;
+    const flip = r.bottom + 6 + h > window.innerHeight - 8 && r.top - 6 - h > 8;
+    setAbove(flip);
+    const top = flip ? r.top - 6 - h : r.bottom + 6;
+    setPos(align === 'end' ? { top, right: window.innerWidth - r.right } : { top, left: r.left });
   }, [open, anchor, align]);
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export const Popover: React.FC<PopoverProps> = ({ open, onClose, anchor, align =
           role="dialog"
           aria-label={label}
           className="fixed z-[60] no-drag bg-solid border border-[var(--glass-edge)] rounded-3xl shadow-pop p-5"
-          style={{ ...pos, transformOrigin: align === 'end' ? 'top right' : 'top left' }}
+          style={{ ...pos, transformOrigin: `${above ? 'bottom' : 'top'} ${align === 'end' ? 'right' : 'left'}` }}
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1, transition: { duration: 0.18, ease: EASE_OUT } }}
           exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.145, ease: EASE_OUT } }}

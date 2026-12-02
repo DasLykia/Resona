@@ -158,7 +158,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.19, ease: EASE_OUT } }}
               >
                 {isRoutine && block && (
-                  <p className="flex items-center gap-2.5 text-[13px] font-semibold text-primary"><ExerciseBadge title={block.title} size="sm" />Exercise {index + 1} of {blocks.length}</p>
+                  <p className="flex items-center gap-2.5 text-[13px] font-semibold text-primary"><ExerciseBadge title={block.title} icon={block.icon} size="sm" />Exercise {index + 1} of {blocks.length}</p>
                 )}
                 <h1 className="mt-1 text-[34px] font-bold tracking-[-0.03em] leading-[1.1]">
                   {block?.title ?? 'Free session'}

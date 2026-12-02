@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { Popover } from './Popover';
 
 // One UI style icon badges: a white glyph on a coloured circle. Colours are fixed per kind, not the accent,
 // so each kind is recognisable at a glance.
@@ -35,22 +36,74 @@ export const Badge: React.FC<{ glyph: Glyph; color: string; size?: 'sm' | 'md' }
   <span className={`shrink-0 grid place-items-center rounded-full text-white ${size === 'sm' ? 'w-7 h-7' : 'w-9 h-9'}`} style={{ background: color }}>{glyph}</span>
 );
 
-// Which kind an exercise is, read from its title (routines are free text, so this is a best guess with a neutral fallback)
-const exerciseKind = (title: string): [Glyph, string] => {
+// Exercise kinds, each with its own glyph and colour. An exercise can pick one; otherwise it's guessed from its title.
+export const EXERCISE_KINDS = [
+  { id: 'breath', label: 'Breathing', glyph: G.breath, color: COLORS.sky },
+  { id: 'trill', label: 'Lip trills, straw', glyph: G.trill, color: COLORS.teal },
+  { id: 'pitch', label: 'Pitch', glyph: G.pitch, color: COLORS.blue },
+  { id: 'scale', label: 'Scales, slides', glyph: G.scale, color: COLORS.orange },
+  { id: 'resonance', label: 'Resonance', glyph: G.resonance, color: COLORS.purple },
+  { id: 'speech', label: 'Speaking, reading', glyph: G.voice, color: COLORS.pink },
+  { id: 'calm', label: 'Cool down', glyph: G.calm, color: COLORS.indigo },
+  { id: 'rest', label: 'Rest', glyph: G.rest, color: COLORS.grey },
+  { id: 'other', label: 'Other', glyph: G.voice, color: COLORS.green },
+] as const;
+const kindById = (id: string) => EXERCISE_KINDS.find(k => k.id === id) ?? EXERCISE_KINDS[EXERCISE_KINDS.length - 1];
+
+// Routines are free text, so the guess reads the title and falls back to Other
+export const guessKind = (title: string): string => {
   const t = title.toLowerCase();
-  if (/rest|pause|break/.test(t)) return [G.rest, COLORS.grey];
-  if (/breath|atem|diaphragm/.test(t)) return [G.breath, COLORS.sky];
-  if (/trill|sovte|straw|lip|hum/.test(t) && !/cool/.test(t)) return [G.trill, COLORS.teal];
-  if (/scale|slide|siren|glide|tonleiter/.test(t)) return [G.scale, COLORS.orange];
-  if (/pitch|note|tone|match/.test(t)) return [G.pitch, COLORS.blue];
-  if (/reson|dog|bright|dark|larynx|twang/.test(t)) return [G.resonance, COLORS.purple];
-  if (/cool|warm.?down|relax/.test(t)) return [G.calm, COLORS.indigo];
-  if (/read|phrase|speak|talk|sentence/.test(t)) return [G.voice, COLORS.pink];
-  return [G.voice, COLORS.green];
+  if (/rest|pause|break/.test(t)) return 'rest';
+  if (/breath|atem|diaphragm/.test(t)) return 'breath';
+  if (/trill|sovte|straw|lip|hum/.test(t) && !/cool/.test(t)) return 'trill';
+  if (/scale|slide|siren|glide|tonleiter/.test(t)) return 'scale';
+  if (/pitch|note|tone|match/.test(t)) return 'pitch';
+  if (/reson|dog|bright|dark|larynx|twang/.test(t)) return 'resonance';
+  if (/cool|warm.?down|relax/.test(t)) return 'calm';
+  if (/read|phrase|speak|talk|sentence/.test(t)) return 'speech';
+  return 'other';
 };
-export const ExerciseBadge: React.FC<{ title: string; size?: 'sm' | 'md' }> = ({ title, size }) => {
-  const [glyph, color] = exerciseKind(title);
-  return <Badge glyph={glyph} color={color} size={size} />;
+
+export const ExerciseBadge: React.FC<{ title: string; icon?: string; size?: 'sm' | 'md' }> = ({ title, icon, size }) => {
+  const k = kindById(icon ?? guessKind(title));
+  return <Badge glyph={k.glyph} color={k.color} size={size} />;
+};
+
+// The badge as a button: opens a grid of kinds, plus Automatic (go back to guessing from the title)
+export const IconPicker: React.FC<{ title: string; icon?: string; onChange: (icon: string | undefined) => void }> = ({ title, icon, onChange }) => {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const pick = (v: string | undefined) => { onChange(v); setOpen(false); };
+  const current = icon ?? guessKind(title);
+  return (
+    <>
+      <button ref={trigger} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={`Icon: ${kindById(current).label}. Change`} title="Change icon"
+        className="rounded-full transition-transform duration-150 hover:scale-105 active:scale-95">
+        <ExerciseBadge title={title} icon={icon} />
+      </button>
+      <Popover open={open} onClose={() => setOpen(false)} anchor={trigger} align="start" label="Exercise icon">
+        <div className="w-[19rem]">
+          <p className="text-[15px] font-bold mb-3">Icon</p>
+          <div role="radiogroup" aria-label="Exercise icon" className="grid grid-cols-3 gap-1.5">
+            {EXERCISE_KINDS.map(k => {
+              const on = icon === k.id;
+              return (
+                <button key={k.id} role="radio" aria-checked={on} onClick={() => pick(k.id)}
+                  className={`flex flex-col items-center gap-1.5 px-1 py-2.5 rounded-2xl text-[12px] font-medium transition-colors ${on ? 'bg-primary/[0.14] text-primary' : 'hover:bg-text/[0.06]'}`}>
+                  <Badge glyph={k.glyph} color={k.color} />
+                  <span className="text-center leading-tight">{k.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button role="radio" aria-checked={!icon} onClick={() => pick(undefined)}
+            className={`mt-2 w-full h-9 rounded-full text-[13px] font-semibold transition-colors ${!icon ? 'bg-primary/[0.14] text-primary' : 'bg-text/[0.06] hover:bg-text/[0.1]'}`}>
+            Automatic, from the name
+          </button>
+        </div>
+      </Popover>
+    </>
+  );
 };
 
 // Settings groups, by their id
