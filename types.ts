@@ -16,6 +16,7 @@ export interface ExerciseBlock {
   duration: number; // in seconds
   description: string;
   prompts?: string[]; // Custom phrases for this block
+  icon?: string; // kind id from EXERCISE_KINDS; unset = guessed from the title
 }
 
 export interface Routine {
