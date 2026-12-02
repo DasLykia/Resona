@@ -53,11 +53,11 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ open, onClose, command
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[70] flex justify-center items-start pt-[14vh] px-6 bg-black/35 backdrop-blur-[3px] no-drag"
+        <motion.div className="fixed inset-0 z-[70] flex justify-center items-start pt-[14vh] px-6 bg-black/35 no-drag"
           initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.15 } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}
           onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
           <motion.div role="dialog" aria-label="Command menu" aria-modal="true"
-            className="w-full max-w-[560px] bg-solid/90 backdrop-blur-2xl border border-[var(--glass-edge)] rounded-[28px] shadow-pop overflow-hidden"
+            className="w-full max-w-[560px] bg-solid border border-[var(--glass-edge)] rounded-[28px] shadow-pop overflow-hidden"
             initial={{ opacity: 0, scale: 0.97, y: -6 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.18, ease: EASE_OUT } }}
             exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.14, ease: EASE_OUT } }}>

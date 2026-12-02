@@ -8,6 +8,7 @@ import { ConfirmButton } from '../ConfirmButton';
 import { Popover } from '../Popover';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
+import { ColorPicker } from '../ColorPicker';
 import { applyBackup, createBackup, ParsedBackup, readBackup, summarize } from '../../services/backup';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -130,13 +131,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, st
         {(unlockedAll || stats.level >= 50) && (
           <Row label="Custom colors" hint="Your own accent pair, unlocked at level 50.">
             {(['primary', 'secondary'] as const).map(k => (
-              <label key={k} className="flex items-center gap-2 text-[12.5px] text-text-muted cursor-pointer">
-                <input type="color" aria-label={k === 'primary' ? 'Custom accent' : 'Custom second color'}
-                  value={settings.customColors?.[k] ?? '#8b5cf6'}
-                  onChange={e => update({ colorTheme: 'custom', customColors: { primary: settings.customColors?.primary ?? '#8b5cf6', secondary: settings.customColors?.secondary ?? '#10b981', [k]: e.target.value } })}
-                  className="w-7 h-7 rounded-md border border-border-strong bg-transparent p-0.5 cursor-pointer" />
-                {k === 'primary' ? 'Accent' : 'Second'}
-              </label>
+              <ColorPicker key={k} label={k === 'primary' ? 'Accent' : 'Second'}
+                value={settings.customColors?.[k] ?? (k === 'primary' ? '#8b5cf6' : '#10b981')}
+                onChange={hex => update({ colorTheme: 'custom', customColors: { primary: settings.customColors?.primary ?? '#8b5cf6', secondary: settings.customColors?.secondary ?? '#10b981', [k]: hex } })} />
             ))}
           </Row>
         )}

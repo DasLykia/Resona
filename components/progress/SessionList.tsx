@@ -110,7 +110,7 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
         </div>
       </div>
 
-      <div className={`${COLS} py-2 border-b border-border-strong text-[12px] text-text-muted ${selecting ? 'pl-8' : ''}`}>
+      <div className={`${COLS} px-4 py-2 border-b border-border text-[12px] font-semibold text-text-muted ${selecting ? 'pl-12' : ''}`}>
         <span>Date</span><span>Session</span><span className="text-right">Length</span><span className="text-right whitespace-nowrap">Median Hz</span><span className="text-right whitespace-nowrap">In range</span><span>Strain</span><span />
       </div>
 
@@ -123,15 +123,15 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
             <motion.li key={s.id} id={`session-${s.id}`} layout="position"
               variants={{ hidden: { opacity: 0, y: 4 }, shown: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } } }}
               transition={{ layout: { duration: 0.22, ease: [0.65, 0, 0.35, 1] } }}
-              className={`border-b border-border transition-colors duration-700 ${flashId === s.id ? 'bg-primary/[0.06]' : wide && open ? 'bg-primary/[0.12] rounded-2xl border-transparent' : ''}`}>
+              className={`my-0.5 rounded-2xl transition-colors duration-700 ${flashId === s.id ? 'bg-primary/[0.08]' : wide && open ? 'bg-primary/[0.12]' : ''}`}>
               <div className="flex items-center">
                 {selecting && (
-                  <input type="checkbox" className="ml-1 mr-3 shrink-0" checked={selected.has(s.id)} onChange={() => toggleSel(s.id)}
+                  <input type="checkbox" className="ml-4 -mr-1 shrink-0" checked={selected.has(s.id)} onChange={() => toggleSel(s.id)}
                     aria-label={`Select session on ${date.toLocaleDateString()}`} />
                 )}
                 <button onClick={() => (selecting ? toggleSel(s.id) : setOpenId(open && !wide ? null : s.id))}
                   aria-expanded={wide ? undefined : open} aria-current={wide && open ? 'true' : undefined}
-                  className={`${COLS} flex-1 py-3 text-left text-[13.5px] hover:bg-text/[0.03] transition-colors rounded-lg`}>
+                  className={`${COLS} flex-1 px-4 py-3 text-left text-[13.5px] hover:bg-text/[0.04] transition-colors rounded-2xl`}>
                   <span className="font-mono tabular-nums text-[12.5px] whitespace-nowrap">{date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}<span className="hidden xl:inline text-text-muted"> · {date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></span>
                   <span className="truncate">{s.milestone && <span className="text-primary">{s.milestone} · </span>}{title(s)}{s.notes && <span className="text-text-muted"> · {s.notes}</span>}</span>
                   <span className="font-mono tabular-nums text-[12.5px] text-right">{Math.floor(s.duration / 60)}:{String(s.duration % 60).padStart(2, '0')}</span>

@@ -66,10 +66,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <nav
       aria-label="Main"
-      className={`glass w-[var(--sidebar-w)] shrink-0 my-2 ml-2 rounded-3xl flex flex-col px-3 pb-3 pt-4 overflow-y-auto transition-opacity duration-200 ${disabled ? 'opacity-40 pointer-events-none' : ''}`}
+      className={`w-[var(--sidebar-w)] shrink-0 h-full bg-sidebar border-r border-border flex flex-col px-3 pb-3 pt-3 overflow-y-auto transition-opacity duration-200 ${disabled ? 'opacity-40 pointer-events-none' : ''}`}
     >
-      <div className="px-2 mb-4 flex items-center gap-2.5">
-        <span className="w-9 h-9 grid place-items-center rounded-[12px] bg-primary text-on-primary shadow-[0_6px_16px_-6px_var(--col-primary)]">
+      <div className="px-2 h-11 mb-3 flex items-center gap-2.5">
+        <span className="w-9 h-9 grid place-items-center rounded-[12px] bg-primary text-on-primary">
           <IconMark size={18} strokeWidth={2} />
         </span>
         <span className="text-[18px] font-bold tracking-[-0.02em]">Resona</span>

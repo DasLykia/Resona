@@ -25,7 +25,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/35 backdrop-blur-[3px] no-drag"
+          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/35 no-drag"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: 0.2, ease: EASE_OUT } }}
           exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }}
@@ -35,7 +35,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className={`bg-solid/90 backdrop-blur-2xl border border-[var(--glass-edge)] rounded-[28px] shadow-pop w-full ${width} max-h-[85vh] flex flex-col`}
+            className={`bg-solid border border-[var(--glass-edge)] rounded-[28px] shadow-pop w-full ${width} max-h-[85vh] flex flex-col`}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1, transition: { duration: 0.2, ease: EASE_OUT } }}
             exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.16, ease: EASE_OUT } }}
