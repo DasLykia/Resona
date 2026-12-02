@@ -1,52 +1,67 @@
-# Resona
+<p align="center">
+  <img src="docs/images/logo.png" alt="Resona logo" width="112" height="112">
+</p>
 
-A Windows app for daily voice training. Resona runs your practice routine, shows your pitch and resonance live while you speak, records the session, and keeps track of how your voice changes over weeks and months.
+<h1 align="center">Resona</h1>
 
-It was made for gender-affirming voice training, in either direction, but works for any voice practice where pitch and consistency matter. Everything stays on your computer: no account, no server, works offline.
+<p align="center">
+  A Windows app for daily voice training.<br>
+  Run your routine, see your pitch and resonance live, and hear your voice change over the months.
+</p>
 
-[![Latest release](https://img.shields.io/github/v/release/DasLykia/Resona?label=release&sort=semver)](https://github.com/DasLykia/Resona/releases/latest)
-![Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
+<p align="center">
+  <a href="https://github.com/DasLykia/Resona/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DasLykia/Resona?label=release&sort=semver"></a>
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6">
+</p>
+
+![Resona's Today page: today's routine with a Start button, the week ring, this week's days, your pitch change and today's exercises](docs/images/today.png)
+
+Resona was made for gender-affirming voice training, in either direction, and works for any voice practice where pitch and consistency matter. Everything stays on your computer: no account, no server, and it works offline.
 
 ## Install
 
 Download `Resona-win-Setup.exe` from the [latest release](https://github.com/DasLykia/Resona/releases/latest) and run it. Resona installs for your Windows user only, so no administrator rights are needed.
 
-Updates are checked when the app starts (you can turn this off in Settings). When one is available, a button in the sidebar installs it and restarts the app. Your sessions, recordings and settings are kept.
+Resona checks for updates when it starts (you can turn this off in Settings). When one is ready, a button in the sidebar installs it and restarts the app. Your sessions, recordings and settings are kept.
 
 ## What it does
 
 ### Today
 
-The start page shows the routine planned for today, its exercises, and the current week. One click starts the session. On rest days you can still train if you want to.
+The start page greets you and shows the routine planned for today with one big Start button. A ring shows how many of this week's planned days you've trained, "Your voice" shows how far your median pitch has moved since you started, and your recent sessions are one click away. On a rest day you can still train if you want to.
 
 ### Sessions
 
-A session fills the window so nothing else competes for attention:
+A session fills the window, so nothing else competes for attention:
 
-- The current exercise, its instructions and a timer. Timed exercises move on by themselves; open-ended ones wait until you continue.
-- A live pitch graph against your target range (for example 180–220 Hz), not a single note.
-- A resonance meter that shows whether your voice is brighter or darker than usual.
-- Optional phrases to read aloud, which you can cycle through.
-- Pause, skip, and a short beep between exercises.
+- The current exercise with its instructions, and a timer inside a ring that fills as the exercise runs.
+- A live pitch line drawn against your target range (for example 165–255 Hz). It turns thick and coloured while you're inside the range.
+- A resonance meter that shows, and says in words, whether your voice is brighter or darker than usual.
+- Phrases to read aloud, a reference tone to match, and a soft chime between exercises.
+- Keyboard control: Space pauses, the arrow keys move between exercises, and holding R plays the reference tone.
 
-Sessions are recorded if recording is on. Afterwards you get a summary with your time, time in range and the recording, and you can rate how much strain you felt.
+Afterwards you get a summary with time in range, your median and the change since last time, the recording, and a one-tap check of how much strain you felt. A new personal best gets a badge.
 
 ### Routines and the week plan
 
-Routines are lists of timed exercises, open-ended exercises and rests. Templates for feminization and masculinization are included, and you can write your own, reorder exercises by dragging, and duplicate routines.
+![The Routines page: a week plan with a routine per weekday, and the routine editor with coloured exercise icons](docs/images/routines.png)
 
-The week plan assigns a routine (or a rest day) to each weekday. You can run a different routine for just one day without changing the plan.
+Routines are lists of timed exercises, open-ended exercises and rests. Templates for feminization, masculinization and androgynous training are included. Write your own, reorder exercises by dragging, give each exercise its own icon, and duplicate routines.
+
+The week plan gives each weekday a routine or a rest day. You can run a different routine for just one day without changing the plan.
 
 ### Progress
 
-- **Overview:** your median pitch and time in range over time, resonance, a training calendar and your goals.
-- **Then and now:** play an early recording next to a recent one.
-- **Sessions:** every saved session with its pitch data, notes and recording. Search, export or delete them.
-- **Journey:** a recap for each month and milestones you marked yourself.
+![The Progress overview: number tiles with small trend charts, pitch over time, your target range and goals](docs/images/progress.png)
+
+- **Overview:** your last session, time in range, days trained this month and total training at a glance; pitch, time in range, resonance and strain over time; your target range, goals, and a calendar of the last two months.
+- **Then and now:** play an early recording against a recent one, switching between them at the same moment.
+- **Sessions:** every saved session with its pitch line, notes and recording. Search, export, mark milestones or delete.
+- **Journey:** a recap for each month, your milestones and achievements.
 
 ### Rest and vocal health
 
-Rest days and planned days off never break your streak. If you are ill or away, you can mark a whole stretch of days at once. When your strain ratings stay high for a week, Resona suggests a rest day or a shorter session.
+Rest is part of training. Rest days and planned days off never break your streak, untrained days are never marked as failures, and if you're ill or away you can mark a whole stretch of days at once. When your strain ratings stay high for a week, Resona suggests a rest day or a shorter session.
 
 ### Background and reminders
 
@@ -56,13 +71,17 @@ All optional and off by default:
 - **Keep running in the tray** when the window is closed. The window is unloaded while hidden, so Resona uses very little memory.
 - **Training reminder** at a time you choose, only on days your week plan has a routine. It is skipped on rest days and once you have trained.
 
+### Look and feel
+
+![The Sessions list in light mode with the selected session's pitch line beside it](docs/images/sessions-light.png)
+
+Light and dark mode follow Windows, or pick one yourself. Choose an accent colour, unlock more as you level up, or set your own with the colour picker. The interface size can be changed with Ctrl + and Ctrl −. Resona opens maximized, remembers its window size, and has its own window buttons.
+
 ### Your data
 
 - Export one recording or all of them as WAV files.
 - Back up everything (optionally including recordings) to a single file and restore it on another computer.
 - Deletes ask for confirmation and can be undone for a few seconds afterwards.
-
-Streaks, levels, achievements and unlockable accent colors are there for motivation. Levels can be turned off.
 
 ## Privacy
 
@@ -70,7 +89,7 @@ Resona has no account and sends nothing about you anywhere. Sessions, settings a
 
 ## Versions
 
-Since November 2026, versions are named after their release date: `2026.11.16` is the release from 16 November 2026. Earlier releases used `1.0.x`. Installs from 1.0.5 onwards update automatically.
+Versions are named after their release date: `2026.12.2` is the release from 2 December 2026. Releases before November 2026 used `1.0.x`. Installs from 1.0.5 onwards update automatically.
 
 ## Development
 
