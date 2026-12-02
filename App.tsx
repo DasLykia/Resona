@@ -904,7 +904,34 @@ const App: React.FC = () => {
     </Card>
   );
 
-  // One job on the left (start, and how the week is going); on wide windows the exercises sit on the right
+  const titleOf = (s: TrainingSession) =>
+      s.mode === 'simple' ? 'Free session' : s.routineName ?? settings.routines.find(r => r.id === s.routineUsed)?.name ?? 'Routine';
+
+  // The last sessions as a compact table; a row opens it in Progress › Sessions
+  const recentStats = new Map(recentMedians.map(m => [m.id, m.stats]));
+  const todayRecent = sessions.length > 0 && (
+    <Card title="Recent sessions" action={<Button variant="ghost" size="sm" onClick={() => navigate({ section: 'progress', sub: 'sessions' })}>All sessions</Button>}>
+      <ul className="-mx-2">
+        {sessions.slice(0, 5).map(s => {
+          const st = recentStats.get(s.id) ?? computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange);
+          return (
+            <li key={s.id}>
+              <button onClick={() => jumpToSession(s.id)}
+                className="w-full grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem_4.5rem_3rem] items-center gap-3 px-3 py-2.5 rounded-2xl text-left text-[13.5px] hover:bg-text/[0.05] transition-colors">
+                <span className="text-text-muted">{new Date(s.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                <span className="truncate font-medium">{titleOf(s)}</span>
+                <span className="text-right font-mono tabular-nums text-[12.5px] text-text-muted">{fmtLen(s.duration)}</span>
+                <span className="text-right font-mono tabular-nums text-[12.5px]">{st.median ?? '–'}{st.median !== null && <span className="text-text-muted"> Hz</span>}</span>
+                <span className="text-right font-mono tabular-nums text-[12.5px] text-text-muted">{st.median !== null ? `${st.inRangePct}%` : ''}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+
+  // One job on the left (start, and how the week is going); the exercises and recent sessions on the right
   const todayPage = (
     <PageFrame title="Today" aside={<span className="text-[14px] font-medium text-text-muted">{dateLabel}</span>}
       hint={hint('today', 'Start runs the routine shown here; click its name to switch routines. Free session is a stopwatch with live pitch and recording.')}>
@@ -919,7 +946,10 @@ const App: React.FC = () => {
           </Card>
           {todayVoice}
         </div>
-        {todayExercises}
+        <div className="space-y-5">
+          {todayExercises}
+          {todayRecent}
+        </div>
       </div>
     </PageFrame>
   );
@@ -991,8 +1021,6 @@ const App: React.FC = () => {
   );
 
   // --- PROGRESS ---
-  const titleOf = (s: TrainingSession) =>
-      s.mode === 'simple' ? 'Free session' : s.routineName ?? settings.routines.find(r => r.id === s.routineUsed)?.name ?? 'Routine';
 
   const trendPoints: TrendPoint[] = useMemo(() => {
       const live: TrendPoint[] = sessions.map(s => {
@@ -1046,9 +1074,8 @@ const App: React.FC = () => {
         <StatTile label="Total training" value={totalMinutes >= 60 ? Math.floor(totalMinutes / 60) : totalMinutes} unit={totalMinutes >= 60 ? 'h' : 'min'}
           note={`${stats.totalSessions} ${plural(stats.totalSessions, 'session')}`} />
       </div>
-      <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_26rem] gap-5 items-start">
-        <Card title="Pitch over time" className="min-w-0 !p-6"><PitchTrend points={trendPoints} range={settings.targetRange} onSelect={jumpToSession} /></Card>
-        <div className="space-y-5">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
+        <Card title="Pitch over time" className="min-w-0 !p-6 xl:col-span-2 xl:row-span-2"><PitchTrend points={trendPoints} range={settings.targetRange} onSelect={jumpToSession} /></Card>
           <Card title="Your target range" action={<RangeEditor range={settings.targetRange} onChange={setRange} />}>
             <RangeBand
               range={settings.targetRange}
@@ -1060,11 +1087,6 @@ const App: React.FC = () => {
                 : 'After your first session, your median pitch shows on this scale.'}
             </p>
           </Card>
-          <Card title="Calendar">
-            {consistencySentence}
-            <ActivityCalendar minutesByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
-              onToggleRest={toggleRestDay} onOpenDay={openDay} single={wide} />
-          </Card>
           <div className="glass rounded-3xl p-5">
           <Goals
             goals={goals}
@@ -1075,7 +1097,11 @@ const App: React.FC = () => {
             onRemoveHistory={id => undoable('Goal removed from history', () => handleDeleteHistoryEntry(id))}
           />
           </div>
-        </div>
+        <Card title="Calendar" className="xl:col-span-3">
+          {consistencySentence}
+          <ActivityCalendar minutesByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
+            onToggleRest={toggleRestDay} onOpenDay={openDay} />
+        </Card>
       </div>
       </div>
     ),
@@ -1085,7 +1111,6 @@ const App: React.FC = () => {
     compare: <div className="glass rounded-3xl p-6"><CompareRecordings sessions={sessions} range={settings.targetRange} title={titleOf} /></div>,
     sessions: (
       <>
-        <div className="glass rounded-3xl p-5">
         <SessionList
           sessions={sessions}
           range={settings.targetRange}
@@ -1098,7 +1123,6 @@ const App: React.FC = () => {
           onBulkDelete={ids => undoable(`${ids.length} ${ids.length === 1 ? 'session' : 'sessions'} deleted`, () => handleBulkDeleteSessions(ids), sessions.filter(s => ids.includes(s.id)).map(s => s.recordingId))}
           onRemoveRecording={id => undoable('Recording removed', () => handleDeleteRecording(id), [id])}
         />
-        </div>
         {otherRecordings.length > 0 && (
           <div className="mt-5 glass rounded-3xl p-5">
             <h3 className="text-[16px] font-bold mb-1">Recordings without a session</h3>
@@ -1135,7 +1159,7 @@ const App: React.FC = () => {
         onChange={setRoutines}
         onSetActive={pickForToday}
         onSelect={(id) => goRoutine(id)}
-        onStart={(id) => { pickForToday(id); initiateSession('routine', id); }}
+        onStart={(id) => initiateSession('routine', id)}
         undoable={undoable}
       />
   );
@@ -1191,7 +1215,7 @@ const App: React.FC = () => {
       ...SETTINGS_PAGES.map(p => ({ id: `go-settings-${p.id}`, group: 'Go to', label: p.label, detail: 'Settings', keywords: 'settings options', run: () => navigate({ section: 'settings', sub: p.id }) })),
       ...settings.routines.filter(r => r.blocks.length > 0).map(r => ({
           id: `start-${r.id}`, group: 'Start a session', label: r.name, detail: routineLength(r),
-          keywords: 'start train routine', run: () => { pickForToday(r.id); initiateSession('routine', r.id); },
+          keywords: 'start train routine', run: () => initiateSession('routine', r.id),
       })),
       { id: 'start-free', group: 'Start a session', label: 'Free session', keywords: 'start train stopwatch', run: () => initiateSession('free') },
       ...(trainedToday ? [] : [{
@@ -1352,14 +1376,13 @@ const StatTile: React.FC<{ label: string; value: React.ReactNode; unit?: string;
   </div>
 );
 
-// One UI page: a large bold title with room above it, content below in cards. Width is capped so
-// lines stay readable on very wide screens; cards fill that width.
+// One UI page: a large bold title, content below in cards that fill the width beside the sidebar
 const PageFrame: React.FC<{
   title: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode;
   hint?: { show: boolean; onDismiss: () => void; text: string };
   back?: { label: string; onClick: () => void };
 }> = ({ title, aside, children, hint, back }) => (
-  <div className="px-8 2xl:px-12 pt-12 pb-12 max-w-[1680px] mx-auto">
+  <div className="px-8 2xl:px-10 pt-12 pb-10">
     {back && (
       <button onClick={back.onClick} className="-mt-2 mb-3 -ml-2 h-8 pl-2 pr-3.5 inline-flex items-center gap-1.5 rounded-full text-[13.5px] font-medium text-text-muted hover:text-text hover:bg-text/[0.07] transition-colors">
         <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 2l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
