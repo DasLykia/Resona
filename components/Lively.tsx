@@ -53,8 +53,9 @@ export const MiniBars: React.FC<{ values: number[] }> = ({ values }) => {
   );
 };
 
-// This week as a ring: planned days trained out of planned days, the streak in the middle
-export const WeekRing: React.FC<{ trained: number; planned: number; streak: number }> = ({ trained, planned, streak }) => {
+// This week as a ring: planned days trained out of planned days, shown in the middle too.
+// The streak only appears once it's worth celebrating (2+ days), so a quiet week never shows a big 0.
+export const WeekRing: React.FC<{ trained: number; planned: number; minutes: number; streak: number }> = ({ trained, planned, minutes, streak }) => {
   const r = 42, c = 2 * Math.PI * r, part = planned ? Math.min(1, trained / planned) : 0;
   return (
     <div className="flex items-center gap-4">
@@ -67,14 +68,14 @@ export const WeekRing: React.FC<{ trained: number; planned: number; streak: numb
         </svg>
         <div className="absolute inset-0 grid place-items-center text-center">
           <div>
-            <div className="font-mono tabular-nums text-[26px] font-bold leading-none"><CountUp value={streak} /></div>
-            <div className="mt-1 text-[11px] font-medium text-text-muted">day streak</div>
+            <div className="font-mono tabular-nums text-[26px] font-bold leading-none"><CountUp value={trained} /><span className="text-[15px] text-text-muted">/{planned}</span></div>
+            <div className="mt-1 text-[11.5px] font-medium text-text-muted">this week</div>
           </div>
         </div>
       </div>
       <div className="text-[13px] leading-snug">
-        <p className="font-semibold">This week</p>
-        <p className="text-text-muted"><span className="font-mono tabular-nums text-text">{trained}</span> of <span className="font-mono tabular-nums">{planned}</span> planned {planned === 1 ? 'day' : 'days'}</p>
+        <p className="font-semibold"><span className="font-mono tabular-nums">{Math.round(minutes)}</span> min trained</p>
+        <p className="text-text-muted">{streak >= 2 ? <><span className="font-mono tabular-nums text-text">{streak}</span> days in a row</> : planned - trained > 0 ? `${planned - trained} planned ${planned - trained === 1 ? 'day' : 'days'} to go` : 'Week done'}</p>
       </div>
     </div>
   );

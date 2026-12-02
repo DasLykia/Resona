@@ -41,7 +41,7 @@ const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ 
       <div className="flex items-start gap-2 max-w-[80ch]">
         <textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} aria-label="Your focus for sessions"
           onKeyDown={e => { if (e.key === 'Escape') setEditing(false); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); }}
-          className="flex-1 resize-none [field-sizing:content] min-h-[2.5rem] rounded-2xl border border-border-strong focus:border-primary bg-solid px-3.5 py-2 text-[13.5px] leading-relaxed outline-none transition-colors" />
+          className="flex-1 resize-none [field-sizing:content] min-h-[2.5rem] field px-3.5 py-2 text-[13.5px] leading-relaxed outline-none transition-colors" />
         <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
         <Button size="sm" onClick={save}>Save</Button>
       </div>
@@ -51,7 +51,7 @@ const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ 
     <button onClick={() => { setDraft(text); setEditing(true); }} title="Edit your focus"
       className="inline-flex items-baseline gap-2 max-w-[80ch] text-left text-[13px] rounded-2xl px-3.5 py-2 bg-text/[0.06] hover:bg-text/[0.09] transition-colors">
       <span className="shrink-0 font-semibold text-primary">Focus</span>
-      <span className="text-text-muted line-clamp-2 whitespace-pre-wrap">{text || 'Add something to keep in mind while you train'}</span>
+      <span className="text-text-muted line-clamp-1">{text || 'Add something to keep in mind while you train'}</span>
     </button>
   );
 };
@@ -117,6 +117,22 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
   };
   const prev = () => { if (isRoutine && index > 0) goTo(index - 1); };
 
+  // Keys, so a trainee standing back from the screen doesn't need the mouse: Space pauses, arrows move between exercises.
+  // Skipped while typing; Space on a focused button is left to that button.
+  const keys = useRef({ next, prev });
+  keys.current = { next, prev };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || e.repeat) return;
+      if (e.key === ' ' && el.tagName !== 'BUTTON') { e.preventDefault(); setPaused(p => !p); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); keys.current.next(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); keys.current.prev(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // One-second clock
   useEffect(() => {
     if (paused) return;
@@ -157,10 +173,8 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: EASE_OUT } }}
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.19, ease: EASE_OUT } }}
               >
-                {isRoutine && block && (
-                  <p className="flex items-center gap-2.5 text-[13px] font-semibold text-primary"><ExerciseBadge title={block.title} icon={block.icon} size="sm" />Exercise {index + 1} of {blocks.length}</p>
-                )}
-                <h1 className="mt-1 text-[34px] font-bold tracking-[-0.03em] leading-[1.1]">
+                <h1 className="flex items-center gap-3 text-[34px] font-bold tracking-[-0.03em] leading-[1.1]">
+                  {isRoutine && block && <ExerciseBadge title={block.title} icon={block.icon} />}
                   {block?.title ?? 'Free session'}
                 </h1>
                 <p className="mt-2.5 text-[15px] leading-relaxed text-text-muted max-w-[62ch]">
@@ -231,9 +245,9 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
 
         <div className="flex items-center gap-2">
           {isRoutine && (
-            <Button variant="ghost" size="icon" aria-label="Previous exercise" onClick={prev} disabled={index === 0}><IconPrev /></Button>
+            <Button variant="ghost" size="icon" aria-label="Previous exercise" aria-keyshortcuts="ArrowLeft" title="Previous exercise (←)" onClick={prev} disabled={index === 0}><IconPrev /></Button>
           )}
-          <Button size="lg" aria-label={paused ? 'Resume' : 'Pause'} onClick={() => setPaused(p => !p)} className="w-14 h-14 px-0">
+          <Button size="lg" aria-label={paused ? 'Resume' : 'Pause'} aria-keyshortcuts="Space" title={paused ? 'Resume (Space)' : 'Pause (Space)'} onClick={() => setPaused(p => !p)} className="w-14 h-14 px-0">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={paused ? 'play' : 'pause'}
@@ -247,7 +261,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
             </AnimatePresence>
           </Button>
           {isRoutine && (
-            <Button variant={isOpen ? 'secondary' : 'ghost'} size={isOpen ? 'md' : 'icon'} aria-label="Next exercise" onClick={next}>
+            <Button variant={isOpen ? 'secondary' : 'ghost'} size={isOpen ? 'md' : 'icon'} aria-label="Next exercise" aria-keyshortcuts="ArrowRight" title="Next exercise (→)" onClick={next}>
               {isOpen ? (index === blocks.length - 1 ? 'Finish' : 'Next') : <IconNext />}
             </Button>
           )}
@@ -260,6 +274,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
               {blocks[index + 1] && <> · Next: <span className="text-text">{blocks[index + 1].title}</span></>}
             </>
           )}
+          <span className="block text-[11.5px]">Space pause{isRoutine && ' · ← → exercises'} · hold R for the tone</span>
         </div>
       </footer>
     </div>

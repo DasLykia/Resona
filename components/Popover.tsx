@@ -24,9 +24,12 @@ export const Popover: React.FC<PopoverProps> = ({ open, onClose, anchor, align =
     const r = anchor.current.getBoundingClientRect();
     // Opens below the trigger; flips above when it wouldn't fit (offsetHeight ignores the entrance scale)
     const h = panel.current?.offsetHeight ?? 0;
-    const flip = r.bottom + 6 + h > window.innerHeight - 8 && r.top - 6 - h > 8;
+    // Opens on the side with more room, then stays inside the window (it scrolls if it's taller than the window)
+    const roomBelow = window.innerHeight - r.bottom, roomAbove = r.top;
+    const flip = r.bottom + 6 + h > window.innerHeight - 8 && roomAbove > roomBelow;
     setAbove(flip);
-    const top = flip ? r.top - 6 - h : r.bottom + 6;
+    const want = flip ? r.top - 6 - h : r.bottom + 6;
+    const top = Math.max(8, Math.min(want, window.innerHeight - h - 8));
     setPos(align === 'end' ? { top, right: window.innerWidth - r.right } : { top, left: r.left });
   }, [open, anchor, align]);
 
@@ -50,7 +53,7 @@ export const Popover: React.FC<PopoverProps> = ({ open, onClose, anchor, align =
           role="dialog"
           aria-label={label}
           className="fixed z-[60] no-drag bg-solid border border-[var(--glass-edge)] rounded-3xl shadow-pop p-5"
-          style={{ ...pos, transformOrigin: `${above ? 'bottom' : 'top'} ${align === 'end' ? 'right' : 'left'}` }}
+          style={{ ...pos, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto', transformOrigin: `${above ? 'bottom' : 'top'} ${align === 'end' ? 'right' : 'left'}` }}
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1, transition: { duration: 0.18, ease: EASE_OUT } }}
           exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.145, ease: EASE_OUT } }}

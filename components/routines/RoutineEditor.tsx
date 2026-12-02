@@ -168,7 +168,7 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolea
         {showPhrases && (
           <textarea value={(block.prompts || []).join('\n')} onChange={e => onChange({ prompts: e.target.value.split('\n') })}
             placeholder={'One phrase per line, e.g.\nGood morning, how are you?'} rows={3} aria-label={`Phrases for ${block.title}`}
-            className="mt-2 w-full resize-none [field-sizing:content] min-h-[4rem] rounded-lg border border-border-strong focus:border-primary bg-surface px-3 py-2 text-[13.5px] leading-relaxed outline-none transition-colors placeholder:text-text-muted" />
+            className="mt-2 w-full resize-none [field-sizing:content] min-h-[4rem] field px-3 py-2 text-[13.5px] leading-relaxed outline-none transition-colors placeholder:text-text-muted" />
         )}
       </div>
       )}

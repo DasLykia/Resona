@@ -30,6 +30,7 @@ interface SidebarProps {
   onNavigate: (route: Route) => void;
   disabled?: boolean;
   streak: number;
+  monthDays: number; // shown instead of the streak until the streak reaches 2
   level: number;
   levelProgress: number; // 0..100
   showLevel: boolean;
@@ -58,7 +59,7 @@ const Item: React.FC<{ label: string; icon: React.ReactNode; selected: boolean; 
 );
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  route, onNavigate, disabled, streak, level, levelProgress, showLevel, xpMultiplier,
+  route, onNavigate, disabled, streak, monthDays, level, levelProgress, showLevel, xpMultiplier,
   onOpenLevel, updateVersion, onUpdate, onOpenCommands,
 }) => {
   const item = (section: Section, label: string, icon: React.ReactNode) =>
@@ -103,10 +104,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <button onClick={onOpenLevel} disabled={!showLevel}
         className="px-4 py-3.5 rounded-2xl text-left bg-text/[0.05] enabled:hover:bg-text/[0.08] transition-colors">
         <span className="flex items-center gap-2.5">
-          <span className="w-8 h-8 grid place-items-center rounded-full bg-[oklch(0.72_0.17_50/0.18)] text-[oklch(0.68_0.18_45)]"><IconFlame /></span>
+          {streak >= 2
+            ? <span className="w-8 h-8 grid place-items-center rounded-full bg-[oklch(0.72_0.17_50/0.18)] text-[oklch(0.68_0.18_45)]"><IconFlame /></span>
+            : <span className="w-8 h-8 grid place-items-center rounded-full bg-primary/[0.14] text-primary"><IconToday /></span>}
           <span className="leading-tight">
-            <span className="block font-mono tabular-nums text-[18px] font-semibold">{streak}</span>
-            <span className="block text-[12px] text-text-muted">day streak</span>
+            <span className="block font-mono tabular-nums text-[18px] font-semibold">{streak >= 2 ? streak : monthDays}</span>
+            <span className="block text-[12px] text-text-muted">{streak >= 2 ? 'days in a row' : `${monthDays === 1 ? 'day' : 'days'} this month`}</span>
           </span>
         </span>
         {showLevel && (

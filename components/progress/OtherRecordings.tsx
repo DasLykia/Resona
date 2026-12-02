@@ -12,7 +12,7 @@ export const OtherRecordings: React.FC<{ recordings: Recording[]; onDelete: (id:
   return (
     <ul>
       {recordings.map(r => (
-        <li key={r.id} className="border-b border-border py-3">
+        <li key={r.id} className="px-4 py-3 rounded-2xl bg-text/[0.04]">
           <div className="flex items-center gap-4 text-[13.5px]">
             <span className="font-mono tabular-nums text-[12.5px] w-40">
               {new Date(r.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}

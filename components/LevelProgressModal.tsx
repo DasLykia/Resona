@@ -35,7 +35,7 @@ export const LevelProgressModal: React.FC<LevelProgressModalProps> = ({ isOpen, 
             const got = stats.level >= r.level;
             const color = r.value ? THEMES[r.value as keyof typeof THEMES]?.primary : undefined;
             return (
-              <li key={r.level} className="flex items-center gap-3 py-2.5 border-b border-border">
+              <li key={r.level} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-text/[0.04]">
                 <span className="w-16 shrink-0 font-mono tabular-nums text-[12.5px] text-text-muted">Level {r.level}</span>
                 {color && <span aria-hidden="true" className="w-3 h-3 rounded-full shrink-0 border-2" style={{ borderColor: `oklch(from ${color} 0.6 min(c, 0.16) h)`, backgroundColor: got ? `oklch(from ${color} 0.6 min(c, 0.16) h)` : 'transparent' }} />}
                 <span className={`flex-1 ${got ? 'text-text' : 'text-text-muted'}`}>{r.type === 'theme' ? `${r.label.replace(' Theme', '')} accent color` : 'Custom accent colors'}</span>

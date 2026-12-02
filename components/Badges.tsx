@@ -26,10 +26,11 @@ const G = {
   reset: S(<><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 9h5.8l.6-9" /></>),
 };
 
+// Lightness kept at or below ~0.57 so the white glyph clears 3:1 on every colour
 const COLORS = {
-  blue: 'oklch(0.62 0.17 255)', sky: 'oklch(0.68 0.13 225)', teal: 'oklch(0.66 0.12 185)', green: 'oklch(0.65 0.15 150)',
-  orange: 'oklch(0.7 0.16 55)', pink: 'oklch(0.66 0.18 0)', purple: 'oklch(0.6 0.18 300)', indigo: 'oklch(0.56 0.16 275)',
-  grey: 'oklch(0.6 0.02 260)', red: 'oklch(0.6 0.19 25)',
+  blue: 'oklch(0.55 0.17 255)', sky: 'oklch(0.56 0.12 230)', teal: 'oklch(0.54 0.1 185)', green: 'oklch(0.54 0.13 150)',
+  orange: 'oklch(0.57 0.15 50)', pink: 'oklch(0.56 0.18 0)', purple: 'oklch(0.54 0.18 300)', indigo: 'oklch(0.52 0.16 275)',
+  grey: 'oklch(0.52 0.02 260)', red: 'oklch(0.55 0.19 25)',
 };
 
 export const Badge: React.FC<{ glyph: Glyph; color: string; size?: 'sm' | 'md' }> = ({ glyph, color, size = 'md' }) => (
@@ -55,8 +56,8 @@ export const guessKind = (title: string): string => {
   const t = title.toLowerCase();
   if (/rest|pause|break/.test(t)) return 'rest';
   if (/breath|atem|diaphragm/.test(t)) return 'breath';
-  if (/trill|sovte|straw|lip|hum/.test(t) && !/cool/.test(t)) return 'trill';
   if (/scale|slide|siren|glide|tonleiter/.test(t)) return 'scale';
+  if (/trill|sovte|straw|lip|hum/.test(t) && !/cool/.test(t)) return 'trill';
   if (/pitch|note|tone|match/.test(t)) return 'pitch';
   if (/reson|dog|bright|dark|larynx|twang/.test(t)) return 'resonance';
   if (/cool|warm.?down|relax/.test(t)) return 'calm';

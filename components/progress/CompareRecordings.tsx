@@ -87,7 +87,7 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
   };
 
   const sideRow = (which: Side, s: TrainingSession | undefined, set: (id: string) => void) => (
-    <div className="py-3 border-b border-border">
+    <div className="px-4 py-3 rounded-2xl bg-text/[0.04]">
       <div className="flex items-baseline justify-between gap-3">
         <span className={`text-[13.5px] ${which === 'now' ? 'text-primary' : 'text-text-muted'}`}>{which === 'then' ? 'Then' : 'Now'}</span>
         <RecordingPicker sessions={withRec} value={s?.id} onPick={pick(set)} title={title} range={range} label={which === 'then' ? 'Earlier session' : 'Recent session'} />
@@ -99,7 +99,7 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
   return (
     <div className="grid grid-cols-1 2xl:grid-cols-[24rem_minmax(0,1fr)] gap-x-14 gap-y-6 items-start">
       <div>
-        <div className="border-t border-border">
+        <div className="space-y-1.5">
           {sideRow('then', a, setThenId)}
           {sideRow('now', b, setNowId)}
         </div>
@@ -168,20 +168,20 @@ const RecordingPicker: React.FC<{
   return (
     <>
       <button ref={trigger} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={`${label}: ${current ? new Date(current.startTime).toDateString() : 'none'}`}
-        className="inline-flex items-baseline gap-2 max-w-[17rem] rounded-md -mx-1 px-1 text-[13.5px] hover:bg-text/[0.05] transition-colors">
+        className="inline-flex items-center gap-2 max-w-[17rem] h-9 px-3.5 rounded-full bg-text/[0.06] text-[13.5px] font-medium hover:bg-text/[0.1] transition-colors">
         <span className="truncate">{current ? new Date(current.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Choose'}{current && <span className="text-text-muted"> · {title(current)}</span>}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0 text-text-muted"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={trigger} align="end" label={label}>
         <div className="w-80 -m-2">
-          <div className="flex flex-wrap gap-x-1 gap-y-0.5 px-1 pb-2 border-b border-border">
+          <div className="flex flex-wrap gap-1.5 px-1 pb-2">
             {QUICK.map(p => (
               <button key={p.label} onClick={() => choose(nearest(p.ago))}
-                className="px-2 py-1 rounded-md text-[12.5px] text-text-muted hover:text-text hover:bg-text/[0.06] transition-colors">{p.label}</button>
+                className="h-8 px-3 rounded-full text-[12.5px] font-medium text-text-muted bg-text/[0.06] hover:text-text hover:bg-text/[0.1] transition-colors">{p.label}</button>
             ))}
           </div>
           <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search by date or routine" aria-label="Search recordings"
-            className="mt-2 mx-1 w-[calc(100%-0.5rem)] h-8 rounded-lg border border-border-strong bg-background px-2.5 text-[13px] outline-none focus:border-primary transition-colors placeholder:text-text-muted" />
+            className="mt-2 mx-1 w-[calc(100%-0.5rem)] h-8 field px-2.5 text-[13px] outline-none focus:border-primary transition-colors placeholder:text-text-muted" />
           <div className="mt-1 max-h-72 overflow-y-auto">
             {rows.length === 0 && <p className="px-3 py-4 text-[13px] text-text-muted">No recording matches “{q}”.</p>}
             {rows.map(s => {

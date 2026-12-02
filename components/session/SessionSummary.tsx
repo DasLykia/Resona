@@ -9,6 +9,11 @@ import { CountUp } from '../Lively';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
+// "+4 Hz vs last time": the change since the session before
+const Delta: React.FC<{ v: number; unit: string }> = ({ v, unit }) => (
+  <>{v === 0 ? 'Same as' : <span className="font-mono tabular-nums text-text">{v > 0 ? '+' : '−'}{Math.abs(v)} {unit}</span>} {v === 0 ? 'last time' : 'vs last time'}</>
+);
+
 // Time in range as a ring that fills after the card appears
 const SummaryRing: React.FC<{ pct: number }> = ({ pct }) => {
   const r = 22, c = 2 * Math.PI * r;
@@ -32,9 +37,11 @@ interface SessionSummaryProps {
   onNote: (note: string) => void;
   onDone: () => void;
   badge?: string; // "New personal best" / "Best this week", when this session earned it
+  previous?: { median: number | null; inRangePct: number }; // the session before, for "vs last time"
+  onCompare?: () => void; // opens Then and now
 }
 
-export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, recording, xpGained, levelUpTo, onStrain, onNote, onDone, badge }) => {
+export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, recording, xpGained, levelUpTo, onStrain, onNote, onDone, badge, previous, onCompare }) => {
   const stats = useMemo(() => computePitchStats(session.pitchData, range), [session, range]);
   const samples = useMemo(() => (session.pitchData || []).map(p => p.pitch).filter(p => p > 0), [session]);
   const [strain, setStrain] = useState<number | null>(session.healthLog?.strain ?? null);
@@ -69,12 +76,13 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
             <div>
               <p className="text-[12.5px] font-semibold text-text-muted">In range</p>
               <p className="font-mono tabular-nums text-[26px] font-bold leading-tight">{stats.median === null ? '–' : <><CountUp value={stats.inRangePct} /><span className="text-[14px] font-medium text-text-muted">%</span></>}</p>
+              {previous && previous.median !== null && stats.median !== null && <p className="text-[12px] text-text-muted"><Delta v={stats.inRangePct - previous.inRangePct} unit="points" /></p>}
             </div>
           </div>
           <div className="rounded-3xl bg-text/[0.05] p-4">
             <p className="text-[12.5px] font-semibold text-text-muted">Median</p>
             <p className="mt-1 font-mono tabular-nums text-[26px] font-bold leading-tight">{stats.median === null ? '–' : <><CountUp value={stats.median} /><span className="text-[14px] font-medium text-text-muted"> Hz</span></>}</p>
-            <p className="text-[12px] text-text-muted">Range {range.low}–{range.high} Hz</p>
+            <p className="text-[12px] text-text-muted">{previous?.median != null && stats.median !== null ? <Delta v={stats.median - previous.median} unit="Hz" /> : <>Range {range.low}–{range.high} Hz</>}</p>
           </div>
           <div className="rounded-3xl bg-text/[0.05] p-4">
             <p className="text-[12.5px] font-semibold text-text-muted">Time</p>
@@ -154,7 +162,7 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
               onChange={e => setNote(e.target.value)}
               onBlur={() => { if (note !== (session.notes ?? '')) onNote(note); }}
               placeholder="Anything worth remembering about this session?"
-              className="w-full min-h-[5rem] resize-y rounded-lg border border-border-strong focus:border-primary bg-surface px-3 py-2 text-[13.5px] leading-relaxed outline-none transition-colors placeholder:text-text-muted"
+              className="w-full min-h-[5rem] resize-y field px-3 py-2 text-[13.5px] leading-relaxed outline-none transition-colors placeholder:text-text-muted"
             />
           </label>
         </section>
@@ -164,6 +172,7 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
             {xpGained > 0 && <>+<span className="font-mono tabular-nums">{xpGained}</span> XP</>}
             {levelUpTo && <> · <span className="text-primary">Level {levelUpTo} reached</span></>}
           </span>
+          {onCompare && <Button variant="secondary" size="lg" onClick={() => { finish(); onCompare(); }}>Hear it against your first</Button>}
           <Button size="lg" onClick={finish}>Done</Button>
         </div>
       </div>
