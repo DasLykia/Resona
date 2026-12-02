@@ -26,6 +26,10 @@ declare global {
     resonaWindow?: {
       setTheme: (source: 'system' | 'light' | 'dark') => void;
       setZoom: (factor: number) => void;
+      minimize: () => void;
+      toggleMaximize: () => void;
+      close: () => void;
+      onMaximized: (cb: (maximized: boolean) => void) => () => void;
       setBackground: (config: BackgroundConfig) => void;
       setBusy: (busy: boolean) => void;
       closeNow: () => void;
