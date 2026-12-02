@@ -219,7 +219,7 @@ const SessionDetail: React.FC<{
         <label htmlFor={`note-${session.id}`} className="block text-[13px] text-text-muted mb-1.5">Note</label>
         <textarea id={`note-${session.id}`} value={note} onChange={e => setNote(e.target.value)}
           placeholder="Anything worth remembering about this session?"
-          className="w-full min-h-[4rem] resize-y rounded-lg border border-border-strong focus:border-primary bg-surface px-3 py-2 text-[13.5px] leading-relaxed outline-none transition-colors placeholder:text-text-muted" />
+          className="w-full min-h-[4rem] resize-y field px-3 py-2 text-[13.5px] leading-relaxed outline-none transition-colors placeholder:text-text-muted" />
         <div className="flex items-center justify-between mt-2">
           <div className="flex gap-1">
             <ConfirmButton align="start" confirmLabel="Delete session"

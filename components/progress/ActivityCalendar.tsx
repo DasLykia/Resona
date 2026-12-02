@@ -18,7 +18,7 @@ interface ActivityCalendarProps {
 }
 
 // Last month and this month side by side. Each day is a tile that says what happened:
-// minutes trained (darker = longer), Rest, Missed (a planned day that passed untrained), or nothing.
+// minutes trained (darker = longer), Rest, Planned (future), or nothing. Untrained past days stay plain.
 // Trained days open their session; any other day toggles as a rest day.
 export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay, restDays, trainingDays, onToggleRest, onOpenDay, single }) => {
   const [offset, setOffset] = useState(0); // months back from the current month
@@ -27,8 +27,6 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay
   const todayKey = key(today);
   const go = (delta: number) => { setDir(delta); setOffset(o => Math.max(0, o + delta)); };
   const planned = (d: Date) => trainingDays.length === 0 || trainingDays.includes(d.getDay());
-  // Days before the first session aren't "missed": training hadn't started yet
-  const firstKey = Object.keys(minutesByDay).filter(k => minutesByDay[k] > 0).sort()[0] ?? todayKey;
 
   const month = (back: number) => {
     const first = new Date(today.getFullYear(), today.getMonth() - back, 1);
@@ -56,21 +54,25 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay
             const k = key(d);
             const secs = minutesByDay[k] || 0, mins = Math.round(secs / 60);
             const future = d > today, isToday = k === todayKey, rest = !!restDays[k] && !secs;
-            const missed = !secs && !rest && !future && !isToday && planned(d) && k > firstKey;
-            const tone = secs >= 1200 ? 'bg-primary text-on-primary' : secs >= 600 ? 'bg-primary/60 text-on-primary' : secs > 0 ? 'bg-primary/25 text-text'
+            // Three shades of trained; the middle one keeps the regular text colour so small labels stay readable
+            const tone = secs >= 1200 ? 'bg-primary text-on-primary' : secs >= 600 ? 'bg-primary/45 text-text' : secs > 0 ? 'bg-primary/20 text-text'
               : rest ? 'bg-text/[0.05] outline outline-1 outline-dashed outline-text/35 -outline-offset-1'
-              : missed ? 'bg-text/[0.03]'
               : 'bg-text/[0.03]';
-            const status = secs ? `${mins} min` : rest ? 'Rest' : missed ? 'Missed' : future && planned(d) ? 'Planned' : '';
+            // Untrained past days stay plain: rest is part of training, so nothing here reads as failure
+            const status = secs ? `${mins} min` : rest ? 'Rest' : future && planned(d) ? 'Planned' : '';
+            // Narrower windows: the minutes alone, and a dot for a planned day, so nothing gets cut off
+            const short = secs ? String(mins) : rest ? 'Rest' : status ? '•' : '';
             const title = secs ? `${mins} min trained. Click to open the session`
               : rest ? 'Rest day. Click to unmark' : future ? 'Click to plan a rest day' : 'Click to mark as a rest day';
             return (
               <button key={k} title={title} onClick={() => (secs ? onOpenDay(k) : onToggleRest(k))}
                 aria-label={`${d.toDateString()}${status ? `, ${status}` : ''}`} aria-pressed={!secs ? rest : undefined}
                 className={`relative h-14 rounded-xl px-2 py-1.5 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 active:scale-[0.97] hover:brightness-110
-                  ${tone} ${isToday ? 'ring-2 ring-primary ring-offset-2 ring-offset-[var(--bg-surface)]' : ''} ${future ? 'opacity-60' : ''}`}>
+                  ${tone} ${isToday ? 'ring-2 ring-primary ring-offset-2 ring-offset-[var(--bg-surface)]' : ''}`}>
                 <span className={`text-[13px] font-semibold font-mono tabular-nums ${secs ? '' : future ? 'text-text-muted' : 'text-text'}`}>{d.getDate()}</span>
-                <span className={`text-[11px] font-medium truncate ${secs ? 'font-mono tabular-nums' : missed ? 'text-danger/90' : 'text-text-muted'}`}>{status}</span>
+                <span className={`text-[11px] font-medium truncate ${secs ? 'font-mono tabular-nums' : 'text-text-muted'}`}>
+                  <span className="min-[1500px]:hidden">{short}</span><span className="hidden min-[1500px]:inline">{status}</span>
+                </span>
               </button>
             );
           })}
@@ -91,7 +93,6 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-text-muted" aria-label="Legend">
           <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] bg-primary" />Trained, darker = longer</li>
           <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] outline outline-1 outline-dashed outline-text/40 -outline-offset-1" />Rest, keeps your streak</li>
-          <li className="flex items-center gap-1.5"><span className="text-[11px] font-medium text-danger/90">Missed</span>planned, not trained</li>
           <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] ring-2 ring-primary" />Today</li>
         </ul>
       </div>

@@ -25,7 +25,7 @@ export const RangeEditor: React.FC<{ range: PitchRange; onChange: (r: PitchRange
   const field = (label: string, value: string, set: (v: string) => void, autoFocus?: boolean) => (
     <label className="flex-1">
       <span className="block text-[12px] text-text-muted mb-1">{label}</span>
-      <span className="flex items-center h-8 rounded-lg border border-border-strong focus-within:border-primary bg-background px-2.5 transition-colors">
+      <span className="flex items-center h-8 field focus-within:border-primary px-2.5 transition-colors">
         <input
           type="number" inputMode="numeric" value={value} autoFocus={autoFocus}
           onChange={e => set(e.target.value)}

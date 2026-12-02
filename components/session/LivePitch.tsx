@@ -203,10 +203,25 @@ const RefTone: React.FC<{ hz: number }> = ({ hz }) => {
     setOn(false);
   };
   useEffect(() => () => { stop(); ctxRef.current?.close(); }, []);
+  // Hold R anywhere in the session (not while typing) to hear the tone
+  const live = useRef({ start, stop });
+  live.current = { start, stop };
+  useEffect(() => {
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    const down = (e: KeyboardEvent) => { if ((e.key === 'r' || e.key === 'R') && !e.repeat && !typing(e)) live.current.start(); };
+    const up = (e: KeyboardEvent) => { if (e.key === 'r' || e.key === 'R') live.current.stop(); };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  }, []);
 
   return (
     <button
       onPointerDown={start} onPointerUp={stop} onPointerLeave={stop}
+      onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } }}
+      onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') stop(); }}
+      onBlur={stop}
+      title="Hold, or hold R"
       className={`text-[13px] transition-colors ${on ? 'text-primary' : 'text-text-muted hover:text-text'}`}
     >
       {on ? <>Playing <span className="font-mono tabular-nums">{hz}</span> Hz</> : 'Hold for reference tone'}

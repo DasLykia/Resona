@@ -104,7 +104,7 @@ export const WeekPlanEditor: React.FC<{ plan: WeekPlan; routines: Routine[]; onC
     <section className="glass rounded-3xl p-5 mb-5">
       <h2 className="text-[16px] font-bold tracking-[-0.01em]">Week plan</h2>
       <p className="mt-0.5 text-[13.5px] text-text-muted">Which routine Start runs on each day. Rest days never break your streak.</p>
-      <div className="mt-4 grid grid-cols-7 gap-2">
+      <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 min-[1500px]:grid-cols-7 gap-2">
         {ORDER.map(d => (
           <label key={d} className={`block p-2.5 rounded-2xl ${d === today ? 'bg-primary/[0.13]' : 'bg-text/[0.05]'}`}>
             <span className={`block mb-2 px-1 text-[12.5px] font-semibold ${d === today ? 'text-primary' : 'text-text-muted'}`}>{SHORT[d]}{d === today && ' · Today'}</span>
@@ -171,7 +171,7 @@ export const RoutinePicker: React.FC<{ routines: Routine[]; activeId: string; on
               <span className="text-[12px] text-text-muted shrink-0">{routineLength(r)}</span>
             </button>
           ))}
-          <div className="border-t border-border mt-1 pt-1">
+          <div className="mt-1 pt-1">
             <button onClick={() => { setOpen(false); onEdit(); }} className="w-full text-left px-3 py-2 rounded-lg text-[13.5px] text-text-muted hover:text-text hover:bg-text/[0.06] transition-colors">Edit routines</button>
           </div>
         </div>

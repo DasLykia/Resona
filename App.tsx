@@ -826,14 +826,17 @@ const App: React.FC = () => {
   const isPlannedDay = (d: Date) => settings.trainingDays.length === 0 || settings.trainingDays.includes(d.getDay());
   const weekPlanned = weekDays.filter(isPlannedDay).length;
   const weekTrained = weekDays.filter(d => isPlannedDay(d) && stats.history[getLocalISODate(d)]).length;
-  const weekRing = <div className="hidden lg:block shrink-0"><WeekRing trained={weekTrained} planned={weekPlanned} streak={stats.currentStreak} /></div>;
+  const weekMinutes = weekDays.reduce((a, d) => a + (stats.history[getLocalISODate(d)] || 0), 0) / 60;
+  const monthPrefix = getLocalISODate().slice(0, 7);
+  const monthDays = Object.keys(stats.history).filter(k => k.startsWith(monthPrefix) && stats.history[k] > 0).length;
+  const monthMinutes = Math.round(Object.keys(stats.history).filter(k => k.startsWith(monthPrefix)).reduce((a, k) => a + stats.history[k], 0) / 60);
+  const weekRing = <div className="hidden lg:block shrink-0"><WeekRing trained={weekTrained} planned={weekPlanned} minutes={weekMinutes} streak={stats.currentStreak} /></div>;
 
   // The hero card: what today holds and the one big Start button, tinted in the accent like a One UI widget
   const todayStart = restToday ? (
     <section className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
       <div className="min-w-0">
-      <p className="text-[13px] font-semibold text-primary">{markedOffToday ? 'Time off' : 'Rest day'}</p>
-      <h2 className="mt-1 text-[26px] font-bold tracking-[-0.02em] leading-tight">{markedOffToday ? 'Enjoy the break' : 'Nothing planned today'}</h2>
+      <h2 className="text-[26px] font-bold tracking-[-0.02em] leading-tight">{markedOffToday ? 'Time off today' : 'Rest day'}</h2>
       <p className="mt-1.5 text-[14px] text-text-muted max-w-[46ch]">{markedOffToday ? 'Today is marked as a rest day, so your streak waits for you.' : 'Resting is part of training, and it never breaks your streak.'}</p>
       <div className="mt-5"><Button variant="secondary" size="lg" onClick={() => setTrainAnyway(true)}>Train anyway</Button></div>
       </div>
@@ -842,15 +845,14 @@ const App: React.FC = () => {
   ) : (
     <section className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
       <div className="min-w-0">
-      <p className="text-[13px] font-semibold text-primary">Today’s routine</p>
-      <div className="mt-1 text-[26px] font-bold tracking-[-0.02em] leading-tight">
+      <div className="text-[26px] font-bold tracking-[-0.02em] leading-tight">
         <RoutinePicker routines={settings.routines} activeId={activeRoutineOf(settings).id}
           onPick={pickForToday} onEdit={() => navigate({ section: 'routines', sub: '' })} />
       </div>
       <p className="mt-1 text-[14px] text-text-muted">
         {routineIsEmpty
           ? <>No exercises yet. <button onClick={() => goRoutine()} className="font-medium text-primary hover:underline">Add exercises</button></>
-          : <><span className="font-mono tabular-nums">{routineBlocks.length}</span> {routineBlocks.length === 1 ? 'exercise' : 'exercises'} · {routineLength(activeRoutineOf(settings))}</>}
+          : <>Today’s routine · <span className="font-mono tabular-nums">{routineBlocks.length}</span> {routineBlocks.length === 1 ? 'exercise' : 'exercises'} · {routineLength(activeRoutineOf(settings))}</>}
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Button size="lg" onClick={() => initiateSession('routine')} disabled={routineIsEmpty} className="min-w-[168px]">Start session</Button>
@@ -861,15 +863,30 @@ const App: React.FC = () => {
     </section>
   );
 
+  // Your voice: where it started, where it is now (average of the first and last three sessions, as on Progress)
+  const voiceTrend = (() => {
+      const meds = sessions.map(x => ({ t: x.startTime, m: computePitchStats(x.pitchData, x.targetRange ?? settings.targetRange).median }))
+          .filter((x): x is { t: number; m: number } => x.m !== null).sort((a, b) => a.t - b.t);
+      if (meds.length < 4) return null;
+      const avg = (xs: typeof meds) => Math.round(xs.reduce((a, x) => a + x.m, 0) / xs.length);
+      return { from: avg(meds.slice(0, 3)), to: avg(meds.slice(-3)), since: meds[0].t };
+  })();
   const todayVoice = (
-    <Card title="Your voice" action={<RangeEditor range={settings.targetRange} onChange={setRange} />}>
+    <Card title="Your voice" action={<Button variant="ghost" size="sm" onClick={() => navigate({ section: 'progress', sub: 'overview' })}>Progress</Button>}>
+      {voiceTrend && (
+        <p className="mb-4 flex flex-wrap items-baseline gap-x-2">
+          <span className="font-mono tabular-nums text-[28px] font-bold tracking-[-0.03em]">{voiceTrend.from} → <CountUp value={voiceTrend.to} /></span>
+          <span className="text-[14px] text-text-muted">Hz median since {new Date(voiceTrend.since).toLocaleDateString('en-US', { month: 'long' })}</span>
+          {voiceTrend.to !== voiceTrend.from && <span className="px-2.5 py-0.5 rounded-full bg-primary/[0.14] text-primary text-[13px] font-semibold font-mono tabular-nums">{voiceTrend.to > voiceTrend.from ? '+' : '−'}{Math.abs(voiceTrend.to - voiceTrend.from)} Hz</span>}
+        </p>
+      )}
       <RangeBand
         range={settings.targetRange}
         markers={recentMedians.map((m, i) => ({ hz: m.stats.median!, current: i === 0, label: i === 0 ? String(m.stats.median) : undefined })).reverse()}
       />
       <p className="mt-3 text-[13px] text-text-muted">
         {latest
-          ? <>Last session: median <span className="font-mono tabular-nums text-text">{latest.stats.median}</span>{' '}Hz, <span className="font-mono tabular-nums text-text">{latest.stats.inRangePct}%</span> in range.{recentMedians.length > 1 && ' Grey marks are the sessions before.'}</>
+          ? <>Last session <span className="font-mono tabular-nums text-text">{latest.stats.median}</span>{' '}Hz, <span className="font-mono tabular-nums text-text">{latest.stats.inRangePct}%</span> in your range of <span className="font-mono tabular-nums">{settings.targetRange.low}–{settings.targetRange.high}</span> Hz.{recentMedians.length > 1 && ' Grey marks are the sessions before.'}</>
           : 'After your first session, your median pitch shows on this scale.'}
       </p>
     </Card>
@@ -894,7 +911,7 @@ const App: React.FC = () => {
   const recapNote = new Date().getDate() <= 7 && settings.seenRecap !== lastMonth && Object.keys(stats.history).some(k => k.startsWith(lastMonth)) && (
     <div className="glass rounded-3xl px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-2">
       <p className="flex-1 min-w-[16rem] text-[14px]"><span className="font-semibold">Your {new Date(lastMonth + '-01T12:00').toLocaleDateString('en-US', { month: 'long' })} recap is ready.</span> <span className="text-text-muted">See how your voice changed last month.</span></p>
-      <Button size="sm" onClick={() => { setSettings(s => ({ ...s, seenRecap: lastMonth })); navigate({ section: 'progress', sub: 'journey' }); }}>See your month</Button>
+      <Button variant="secondary" size="sm" onClick={() => { setSettings(s => ({ ...s, seenRecap: lastMonth })); navigate({ section: 'progress', sub: 'journey' }); }}>See your month</Button>
       <Button variant="ghost" size="sm" onClick={() => setSettings(s => ({ ...s, seenRecap: lastMonth }))}>Dismiss</Button>
     </div>
   );
@@ -955,11 +972,9 @@ const App: React.FC = () => {
   const name = settings.userName?.trim() === DEFAULT_SETTINGS.userName ? '' : settings.userName?.trim(); // the built-in placeholder isn't a name
   const greeting = `${hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}${name ? `, ${name}` : ''}`;
   const trainedTodayMin = Math.round((stats.history[getLocalISODate()] || 0) / 60);
-  const plannedLeft = weekDays.filter(d => d >= new Date(new Date().setHours(0, 0, 0, 0)) && isPlannedDay(d) && !stats.history[getLocalISODate(d)]).length;
   const todayLine = trainedTodayMin > 0 ? `You trained ${trainedTodayMin} min today. Nice work.`
       : restToday ? 'A rest day. Your streak is safe.'
       : stats.currentStreak > 1 ? `${stats.currentStreak} days in a row. Keep it going.`
-      : plannedLeft > 0 ? `${plannedLeft} planned ${plannedLeft === 1 ? 'day' : 'days'} left this week.`
       : 'Ready when you are.';
 
   // One job on the left (start, and how the week is going); the exercises and recent sessions on the right
@@ -973,7 +988,7 @@ const App: React.FC = () => {
           {recapNote}
           <Card>
             <ThisWeek secondsByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
-              streak={stats.currentStreak} onToggleRest={toggleRestDay} onTimeOff={markTimeOff} />
+              onToggleRest={toggleRestDay} onTimeOff={markTimeOff} />
           </Card>
           {todayVoice}
         </div>
@@ -986,6 +1001,14 @@ const App: React.FC = () => {
   );
 
   const lastSession = lastResult ? sessions.find(s => s.id === lastResult.sessionId) : undefined;
+  // The session before the one just finished, for "vs last time" on the summary
+  const previousStats = useMemo(() => {
+      if (!lastSession) return undefined;
+      const prev = sessions.filter(x => x.id !== lastSession.id && x.startTime < lastSession.startTime).sort((a, b) => b.startTime - a.startTime)[0];
+      if (!prev) return undefined;
+      const st = computePitchStats(prev.pitchData, prev.targetRange ?? settings.targetRange);
+      return { median: st.median, inRangePct: st.inRangePct };
+  }, [lastSession?.id]);
   // Best time in range ever (or this week) earns a badge on the summary; needs earlier sessions to compare with
   const summaryBadge = useMemo(() => {
       if (!lastSession) return undefined;
@@ -1045,6 +1068,8 @@ const App: React.FC = () => {
             onNote={handleSessionNote}
             onDone={closeSummary}
             badge={summaryBadge}
+            previous={previousStats}
+            onCompare={sessions.some(x => x.recordingId && x.id !== lastSession.id) && lastSession.recordingId ? () => navigate({ section: 'progress', sub: 'compare' }) : undefined}
           />
         )}
         {appState === AppState.POST_SESSION && !lastResult && (
@@ -1116,11 +1141,11 @@ const App: React.FC = () => {
       <div className="space-y-5">
       {/* At a glance, like the tiles at the top of a health app */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-5">
-        <StatTile label="Latest median" value={latest?.stats.median ?? '–'} unit="Hz" note={`Range ${settings.targetRange.low}–${settings.targetRange.high} Hz`}
+        <StatTile label="Last session" value={latest?.stats.median ?? '–'} unit="Hz" note={`Range ${settings.targetRange.low}–${settings.targetRange.high} Hz`}
           chart={<Sparkline values={recentMedians.map(m => m.stats.median!).reverse()} />} />
         <StatTile label="Time in range" value={latest ? latest.stats.inRangePct : '–'} unit="%" note="Last session"
           chart={<Sparkline values={recentMedians.map(m => m.stats.inRangePct).reverse()} />} />
-        <StatTile label="Streak" value={stats.currentStreak} unit={plural(stats.currentStreak, 'day')} note={`Longest ${longestStreak} ${plural(longestStreak, 'day')}`}
+        <StatTile label="This month" value={monthDays} unit={plural(monthDays, 'day')} note={stats.currentStreak >= 2 ? `${stats.currentStreak} days in a row` : `${monthMinutes} min trained`}
           chart={<MiniBars values={weekDays.map(d => (stats.history[getLocalISODate(d)] || 0) / 60)} />} />
         <StatTile label="Total training" value={totalMinutes >= 60 ? Math.floor(totalMinutes / 60) : totalMinutes} unit={totalMinutes >= 60 ? 'h' : 'min'}
           note={`${stats.totalSessions} ${plural(stats.totalSessions, 'session')}`} chart={<MiniBars values={weeklyMinutes} />} />
@@ -1311,6 +1336,7 @@ const App: React.FC = () => {
           onNavigate={navigate}
           disabled={inSession}
           streak={stats.currentStreak}
+          monthDays={monthDays}
           level={stats.level}
           levelProgress={levelProgress}
           showLevel={!settings.disableLeveling}
