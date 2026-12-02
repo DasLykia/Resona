@@ -120,18 +120,19 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
   return (
     <div className="h-full flex flex-col">
       {isRoutine && (
-        <div className="flex gap-[3px] px-12 pt-4" aria-hidden="true">
+        <div className="flex gap-1.5 px-8 pt-5" aria-hidden="true">
           {blocks.map((b, i) => (
-            <div key={b.id} className="h-[3px] rounded-full bg-text/10 overflow-hidden" style={{ flexGrow: weights[i], flexBasis: 0 }}>
+            <div key={b.id} className="h-1.5 rounded-full bg-text/10 overflow-hidden" style={{ flexGrow: weights[i], flexBasis: 0 }}>
               <div className="h-full bg-primary transition-[width] duration-1000 ease-linear" style={{ width: `${blockDone(i) * 100}%` }} />
             </div>
           ))}
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex flex-col px-12 pt-6 pb-6">
-        <div className="mb-6 shrink-0"><FocusNote text={focus} onChange={onFocusChange} /></div>
-        <header className="flex items-start justify-between gap-10 shrink-0">
+      <div className="flex-1 min-h-0 flex flex-col px-8 pt-5 pb-4 gap-4">
+        <div className="shrink-0 px-1"><FocusNote text={focus} onChange={onFocusChange} /></div>
+        {/* The exercise and its timer: one hero card, the timer inside a ring that fills as the exercise runs */}
+        <header className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-10 shrink-0">
           <div className="min-w-0 relative">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
@@ -140,29 +141,39 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: EASE_OUT } }}
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.19, ease: EASE_OUT } }}
               >
-                <h1 className="text-[34px] font-semibold tracking-[-0.025em] leading-[1.1]">
+                {isRoutine && <p className="text-[13px] font-semibold text-primary">Exercise {index + 1} of {blocks.length}</p>}
+                <h1 className="mt-1 text-[34px] font-bold tracking-[-0.03em] leading-[1.1]">
                   {block?.title ?? 'Free session'}
                 </h1>
-                <p className="mt-3 text-[15px] leading-relaxed text-text-muted max-w-[62ch]">
+                <p className="mt-2.5 text-[15px] leading-relaxed text-text-muted max-w-[62ch]">
                   {block?.description || (isRoutine ? '' : 'Train however you like. Pitch and recording run until you end the session.')}
                 </p>
               </motion.div>
             </AnimatePresence>
           </div>
-          <div className={`text-right shrink-0 transition-opacity duration-200 ${paused ? 'opacity-45' : ''}`}>
-            <div className="font-mono tabular-nums text-[64px] leading-none tracking-[-0.03em]">
-              <Clock seconds={isOpen ? elapsed : timeLeft} />
-            </div>
-            <div className="mt-2 text-[13px] text-text-muted h-5">
-              {paused ? 'Paused' : isRoutine && isOpen ? 'Open-ended, move on when ready' : ''}
+          <div className={`relative shrink-0 w-44 h-44 grid place-items-center transition-opacity duration-200 ${paused ? 'opacity-50' : ''}`}>
+            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+              <circle cx="50" cy="50" r="45" fill="none" strokeWidth="6" className="stroke-text/10" />
+              {isRoutine && !isOpen && (
+                <circle cx="50" cy="50" r="45" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-primary transition-[stroke-dashoffset] duration-1000 ease-linear"
+                  strokeDasharray={2 * Math.PI * 45} strokeDashoffset={2 * Math.PI * 45 * (1 - blockDone(index))} />
+              )}
+            </svg>
+            <div className="relative text-center">
+              <div className="font-mono tabular-nums text-[40px] font-semibold leading-none tracking-[-0.03em]">
+                <Clock seconds={isOpen ? elapsed : timeLeft} />
+              </div>
+              <div className="mt-1.5 text-[12px] font-medium text-text-muted h-4">
+                {paused ? 'Paused' : isRoutine && isOpen ? 'Open-ended' : isRoutine ? 'left' : 'elapsed'}
+              </div>
             </div>
           </div>
         </header>
 
         {prompts.length > 0 && (
-          <div className="mt-6 flex items-center gap-2 shrink-0">
+          <div className="glass rounded-full self-start pl-2 pr-5 py-1.5 flex items-center gap-2 shrink-0">
             <button aria-label="Previous phrase" onClick={() => setPromptIndex(i => (i - 1 + prompts.length) % prompts.length)}
-              className="w-8 h-8 grid place-items-center rounded-lg text-text-muted hover:text-text hover:bg-text/[0.06] active:scale-[0.97] transition">
+              className="w-9 h-9 grid place-items-center rounded-full text-text-muted hover:text-text hover:bg-text/[0.07] active:scale-[0.97] transition">
               <IconChevronLeft />
             </button>
             <AnimatePresence mode="popLayout" initial={false}>
@@ -177,30 +188,33 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
               </motion.p>
             </AnimatePresence>
             <button aria-label="Next phrase" onClick={() => setPromptIndex(i => (i + 1) % prompts.length)}
-              className="w-8 h-8 grid place-items-center rounded-lg text-text-muted hover:text-text hover:bg-text/[0.06] active:scale-[0.97] transition">
+              className="w-9 h-9 grid place-items-center rounded-full text-text-muted hover:text-text hover:bg-text/[0.07] active:scale-[0.97] transition">
               <IconChevronRight />
             </button>
             <span className="ml-1 font-mono tabular-nums text-[12px] text-text-muted">{promptIndex + 1}/{prompts.length}</span>
           </div>
         )}
 
-        <div className="mt-8 shrink-0"><BrightnessMeter dataRef={dataRef} goal={resonanceGoal(range)} usual={usualBrightness} /></div>
-
-        <div className="flex-1 min-h-[220px] mt-4">
-          <LivePitch dataRef={dataRef} range={range} aside={<RangeEditor range={range} onChange={onRangeChange} />} />
-        </div>
+        {/* Live feedback: resonance meter and pitch graph share one card */}
+        <section className="glass rounded-3xl p-5 flex-1 min-h-[280px] flex flex-col gap-4">
+          <div className="shrink-0"><BrightnessMeter dataRef={dataRef} goal={resonanceGoal(range)} usual={usualBrightness} /></div>
+          <div className="flex-1 min-h-[200px]">
+            <LivePitch dataRef={dataRef} range={range} aside={<RangeEditor range={range} onChange={onRangeChange} />} />
+          </div>
+        </section>
       </div>
 
-      <footer className="h-16 shrink-0 px-12 border-t border-border grid grid-cols-[1fr_auto_1fr] items-center">
+      {/* Controls float in a glass bar, like a media player on One UI */}
+      <footer className="shrink-0 mx-8 mb-5 h-[72px] px-3 glass rounded-full grid grid-cols-[1fr_auto_1fr] items-center">
         <div>
-          <Button variant="ghost" onClick={onEnd}>End session</Button>
+          <Button variant="danger" onClick={onEnd}>End session</Button>
         </div>
 
         <div className="flex items-center gap-2">
           {isRoutine && (
             <Button variant="ghost" size="icon" aria-label="Previous exercise" onClick={prev} disabled={index === 0}><IconPrev /></Button>
           )}
-          <Button size="lg" aria-label={paused ? 'Resume' : 'Pause'} onClick={() => setPaused(p => !p)} className="w-12 px-0">
+          <Button size="lg" aria-label={paused ? 'Resume' : 'Pause'} onClick={() => setPaused(p => !p)} className="w-14 h-14 px-0">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={paused ? 'play' : 'pause'}
@@ -220,7 +234,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
           )}
         </div>
 
-        <div className="text-right text-[13px] text-text-muted truncate">
+        <div className="pr-4 text-right text-[13px] text-text-muted truncate">
           {isRoutine && (
             <>
               <span className="font-mono tabular-nums">{index + 1}/{blocks.length}</span>

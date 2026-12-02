@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 // --- VELOPACK SETUP ---
 // Start with Windows lives in the registry under this name; uninstalling removes it so Windows doesn't try to start a deleted exe.
 // Electron isn't ready inside the hook, so reg.exe deletes it directly (both keys Electron writes); missing values are fine.
-const LOGIN_NAME = "Resona";
+const LOGIN_NAME = "Resona Prototype"; // separate from the real app's start-with-Windows entry
 VelopackApp.build()
   .onBeforeUninstallFastCallback(() => {
     for (const key of ["Run", "Explorer\\StartupApproved\\Run"]) {
@@ -23,6 +23,9 @@ VelopackApp.build()
 
 // Production URL (Specific to 1.0.2)
 const updateUrl = 'https://github.com/DasLykia/Resona/releases/latest/download';
+
+// Prototype build: its own data folder, so it never reads or changes the real Resona's sessions and settings
+app.setPath("userData", path.join(app.getPath("appData"), "Resona Prototype"));
 
 // Initialize the store
 const store = new Store();

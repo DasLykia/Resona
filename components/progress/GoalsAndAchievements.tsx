@@ -28,7 +28,7 @@ export const Goals: React.FC<GoalsProps> = ({ goals, stats, onAdd, onRemove, onC
   return (
     <div>
       <div className="flex items-baseline justify-between mb-3">
-        <h3 className="text-[15px] font-semibold">Goals</h3>
+        <h3 className="text-[16px] font-bold tracking-[-0.01em]">Goals</h3>
         <AddGoal stats={stats} onAdd={onAdd} />
       </div>
       {goals.length === 0 && <p className="text-[13.5px] text-text-muted py-2">No goals yet. Something small works well, like 10 more sessions.</p>}
@@ -136,7 +136,7 @@ const AddGoal: React.FC<{ stats: UserStats; onAdd: (g: Goal) => void }> = ({ sta
 export const Achievements: React.FC<{ unlockedIds: string[] }> = ({ unlockedIds }) => (
   <div>
     <div className="flex items-baseline justify-between mb-3">
-      <h3 className="text-[15px] font-semibold">Achievements</h3>
+      <h3 className="text-[16px] font-bold tracking-[-0.01em]">Achievements</h3>
       <span className="text-[12.5px] text-text-muted"><span className="font-mono tabular-nums text-text">{unlockedIds.length}</span> of <span className="font-mono tabular-nums">{ACHIEVEMENTS_LIST.length}</span></span>
     </div>
     <ul>

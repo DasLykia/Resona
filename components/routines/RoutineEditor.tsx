@@ -47,7 +47,7 @@ export const RoutineEditor: React.FC<RoutineEditorProps> = ({ routine, isActive,
 
   return (
     <div>
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-x-6 gap-y-2 pb-4 border-b border-border-strong">
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-x-6 gap-y-2 pb-4 mb-3">
         {/* The routine's name is the page title (editable there) */}
         <div className="min-w-0 flex-1">
           <div className="text-[13px] text-text-muted xl:pt-1.5">
@@ -111,7 +111,7 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolea
       // Follows the pointer 1:1 while held; only the neighbours tween out of the way
       transition={{ duration: 0.2, ease: [0.65, 0, 0.35, 1] }}
       whileDrag={{ scale: 1.01, boxShadow: 'var(--shadow-pop)' }}
-      className={`relative grid grid-cols-[1.5rem_1.5rem_1fr] gap-x-2 border-b border-border bg-background rounded-lg ${expanded ? 'py-3' : 'py-1'}`}
+      className={`relative grid grid-cols-[1.5rem_1.75rem_1fr] gap-x-2 mb-1.5 px-2 rounded-2xl ${expanded ? 'py-3 bg-primary/[0.08] ring-1 ring-primary/30' : 'py-1 bg-text/[0.04]'}`}
     >
       <button
         onPointerDown={e => drag.start(e)}
@@ -123,7 +123,7 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolea
       >
         <IconGrip />
       </button>
-      <span className="mt-1.5 font-mono tabular-nums text-[12px] text-text-muted text-right">{index + 1}</span>
+      <span className="mt-1 w-7 h-7 grid place-items-center rounded-full bg-primary/[0.13] text-primary font-mono tabular-nums text-[12px] font-semibold">{index + 1}</span>
 
       {!expanded ? (
         <button onClick={onToggle} aria-expanded={false} aria-label={`Edit ${block.title || 'exercise'}`}

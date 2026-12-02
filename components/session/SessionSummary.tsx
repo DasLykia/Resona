@@ -43,8 +43,8 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="max-w-[760px] mx-auto px-12 pt-[8vh] pb-10">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Session complete</h1>
+      <div className="max-w-[760px] mx-auto my-[6vh] glass rounded-[32px] p-8">
+        <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Session complete</h1>
 
         <p className="mt-3 text-[15px] leading-relaxed text-text-muted max-w-[60ch]">
           You trained for <Duration s={session.duration} />.{' '}
@@ -65,9 +65,9 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
 
         {recording && recording.size > 0 && <div className="mt-8"><RecordingPlayer blob={recording} fallbackLength={session.duration} /></div>}
 
-        <section className="mt-10 pt-8 border-t border-border">
+        <section className="mt-8 rounded-3xl bg-text/[0.04] p-5">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-[15px] font-semibold">How does your voice feel?</h2>
+            <h2 className="text-[16px] font-bold tracking-[-0.01em]">How does your voice feel?</h2>
             <AnimatePresence mode="popLayout">
               {savedPulse > 0 && (
                 <motion.span
@@ -91,10 +91,10 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
                   role="radio"
                   aria-checked={active}
                   onClick={() => pick(value)}
-                  className={`h-10 rounded-lg text-[13px] transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
+                  className={`h-11 rounded-full text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
                     active
-                      ? value >= 4 ? 'bg-danger/[0.14] text-danger font-medium' : 'bg-primary/[0.14] text-primary font-medium'
-                      : 'bg-text/[0.05] text-text-muted hover:text-text hover:bg-text/[0.08]'
+                      ? value >= 4 ? 'bg-danger text-on-primary font-semibold' : 'bg-primary text-on-primary font-semibold'
+                      : 'bg-text/[0.07] text-text-muted hover:text-text hover:bg-text/[0.11]'
                   }`}
                 >
                   {label}

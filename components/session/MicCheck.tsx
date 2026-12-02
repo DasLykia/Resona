@@ -51,8 +51,8 @@ export const MicCheck: React.FC<MicCheckProps> = ({ deviceId, gain, setGain, ski
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="max-w-[560px] mx-auto px-12 pt-[10vh] pb-10">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Check your microphone</h1>
+      <div className="max-w-[580px] mx-auto my-[8vh] glass rounded-[32px] p-8">
+        <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Check your microphone</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-text-muted max-w-[52ch]">
           Say a few words at the volume you’ll train at. The bar should reach about the middle without touching the end.
         </p>
@@ -65,13 +65,13 @@ export const MicCheck: React.FC<MicCheckProps> = ({ deviceId, gain, setGain, ski
               <span className="text-text">Input level</span>
               <span className={clipping ? 'text-danger' : 'text-text-muted'}>{clipping ? 'Too loud, lower the gain' : ' '}</span>
             </div>
-            <div className="relative h-1.5 rounded-full bg-text/10 overflow-hidden" role="meter" aria-valuenow={Math.round(level * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Microphone level">
+            <div className="relative h-3 rounded-full bg-text/10 overflow-hidden" role="meter" aria-valuenow={Math.round(level * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Microphone level">
               <div className={`h-full rounded-full transition-[width] duration-75 ${clipping ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${level * 100}%` }} />
             </div>
           </div>
         )}
 
-        <div className="mt-8 py-4 border-y border-border space-y-4">
+        <div className="mt-8 rounded-3xl bg-text/[0.05] px-5 py-4 space-y-4">
           <label className="flex items-center justify-between gap-6 text-[13.5px]">
             <span>Input gain</span>
             <span className="flex items-center gap-3">
