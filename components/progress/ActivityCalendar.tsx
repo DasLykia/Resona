@@ -6,6 +6,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`);
 
 interface ActivityCalendarProps {
   minutesByDay: Record<string, number>;     // YYYY-MM-DD -> seconds trained (stats.history)
@@ -16,48 +17,60 @@ interface ActivityCalendarProps {
   single?: boolean; // one month at a time (narrow side column)
 }
 
-// Two months side by side. Trained days are tinted by minutes; empty past days toggle as rest days.
+// Last month and this month side by side. Each day is a tile that says what happened:
+// minutes trained (darker = longer), Rest, Missed (a planned day that passed untrained), or nothing.
+// Trained days open their session; any other day toggles as a rest day.
 export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay, restDays, trainingDays, onToggleRest, onOpenDay, single }) => {
   const [offset, setOffset] = useState(0); // months back from the current month
   const [dir, setDir] = useState(0);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const todayKey = key(today);
-
   const go = (delta: number) => { setDir(delta); setOffset(o => Math.max(0, o + delta)); };
+  const planned = (d: Date) => trainingDays.length === 0 || trainingDays.includes(d.getDay());
+  // Days before the first session aren't "missed": training hadn't started yet
+  const firstKey = Object.keys(minutesByDay).filter(k => minutesByDay[k] > 0).sort()[0] ?? todayKey;
 
   const month = (back: number) => {
     const first = new Date(today.getFullYear(), today.getMonth() - back, 1);
-    const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
     const lead = (first.getDay() + 6) % 7; // Monday first
+    const dates = Array.from({ length: count }, (_, i) => new Date(first.getFullYear(), first.getMonth(), i + 1));
+    const trainedDays = dates.filter(d => minutesByDay[key(d)] > 0);
+    const minutes = Math.round(trainedDays.reduce((a, d) => a + minutesByDay[key(d)], 0) / 60);
+    const rests = dates.filter(d => restDays[key(d)] && !minutesByDay[key(d)]).length;
+
     return (
       <div key={key(first)} className="min-w-0">
-        <div className="text-[13.5px] font-semibold mb-3">{first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {WEEKDAYS.map(w => <div key={w} className="text-[12px] text-text-muted pb-1">{w.slice(0, 2)}</div>)}
+        <div className="flex items-baseline justify-between gap-3 mb-3">
+          <h3 className="text-[16px] font-bold tracking-[-0.01em]">{first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3>
+          <p className="text-[12.5px] text-text-muted truncate">
+            {trainedDays.length
+              ? <><span className="font-mono tabular-nums text-text">{trainedDays.length}</span> {trainedDays.length === 1 ? 'day' : 'days'} · {hm(minutes)}{rests > 0 && <> · <span className="font-mono tabular-nums">{rests}</span> rest</>}</>
+              : 'No training yet'}
+          </p>
+        </div>
+        <div className="grid grid-cols-7 gap-1.5">
+          {WEEKDAYS.map(w => <div key={w} className="pb-1 text-center text-[12px] font-semibold text-text-muted">{w}</div>)}
           {Array.from({ length: lead }, (_, i) => <div key={`lead${i}`} />)}
-          {Array.from({ length: days }, (_, i) => {
-            const d = new Date(first.getFullYear(), first.getMonth(), i + 1);
+          {dates.map(d => {
             const k = key(d);
-            const secs = minutesByDay[k] || 0;
-            const future = d > today;
-            const rest = !!restDays[k];
-            const scheduled = trainingDays.length === 0 || trainingDays.includes(d.getDay());
-            const tint = secs >= 1200 ? 'bg-primary text-on-primary' : secs >= 600 ? 'bg-primary/60 text-text' : secs > 0 ? 'bg-primary/25 text-text' : '';
-            const title = secs > 0 ? `${Math.round(secs / 60)} min trained. Open sessions`
+            const secs = minutesByDay[k] || 0, mins = Math.round(secs / 60);
+            const future = d > today, isToday = k === todayKey, rest = !!restDays[k] && !secs;
+            const missed = !secs && !rest && !future && !isToday && planned(d) && k > firstKey;
+            const tone = secs >= 1200 ? 'bg-primary text-on-primary' : secs >= 600 ? 'bg-primary/60 text-on-primary' : secs > 0 ? 'bg-primary/25 text-text'
+              : rest ? 'bg-text/[0.05] outline outline-1 outline-dashed outline-text/35 -outline-offset-1'
+              : missed ? 'bg-text/[0.03]'
+              : 'bg-text/[0.03]';
+            const status = secs ? `${mins} min` : rest ? 'Rest' : missed ? 'Missed' : future && planned(d) ? 'Planned' : '';
+            const title = secs ? `${mins} min trained. Click to open the session`
               : rest ? 'Rest day. Click to unmark' : future ? 'Click to plan a rest day' : 'Click to mark as a rest day';
             return (
-              <button
-                key={k}
-                title={title}
-                aria-label={`${d.toDateString()}${secs ? `, ${Math.round(secs / 60)} minutes` : rest ? ', rest day' : ''}`}
-                aria-pressed={!secs ? rest : undefined}
-                onClick={() => (secs ? onOpenDay(k) : onToggleRest(k))}
-                className={`relative h-9 rounded-lg text-[12.5px] font-mono tabular-nums transition-[background-color,color,transform] duration-150 active:scale-[0.97]
-                  ${tint || (future ? 'text-text-muted/50 hover:text-text-muted hover:bg-text/[0.06]' : scheduled ? 'text-text hover:bg-text/[0.06]' : 'text-text-muted hover:bg-text/[0.06]')}
-                  ${rest && !secs ? 'outline outline-1 outline-dashed outline-text/40 -outline-offset-4' : ''}
-                  ${k === todayKey ? 'font-semibold underline underline-offset-4 decoration-2 decoration-primary' : ''}`}
-              >
-                {i + 1}
+              <button key={k} title={title} onClick={() => (secs ? onOpenDay(k) : onToggleRest(k))}
+                aria-label={`${d.toDateString()}${status ? `, ${status}` : ''}`} aria-pressed={!secs ? rest : undefined}
+                className={`relative h-14 rounded-xl px-2 py-1.5 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 active:scale-[0.97] hover:brightness-110
+                  ${tone} ${isToday ? 'ring-2 ring-primary ring-offset-2 ring-offset-[var(--bg-surface)]' : ''} ${future ? 'opacity-60' : ''}`}>
+                <span className={`text-[13px] font-semibold font-mono tabular-nums ${secs ? '' : future ? 'text-text-muted' : 'text-text'}`}>{d.getDate()}</span>
+                <span className={`text-[11px] font-medium truncate ${secs ? 'font-mono tabular-nums' : missed ? 'text-danger/90' : 'text-text-muted'}`}>{status}</span>
               </button>
             );
           })}
@@ -66,34 +79,33 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay
     );
   };
 
+  const shown = single ? [offset] : [offset + 1, offset];
   return (
     <div>
-      <div className="flex items-center justify-end gap-1 mb-1">
-        <button aria-label="Earlier months" onClick={() => go(1)} className="w-8 h-8 grid place-items-center rounded-lg text-text-muted hover:text-text hover:bg-text/[0.06] active:scale-[0.97] transition"><IconChevronLeft /></button>
-        <button aria-label="Later months" onClick={() => go(-1)} disabled={offset === 0} className="w-8 h-8 grid place-items-center rounded-lg text-text-muted hover:text-text hover:bg-text/[0.06] active:scale-[0.97] transition disabled:opacity-30"><IconChevronRight /></button>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-1">
+          <button aria-label="Earlier months" onClick={() => go(1)} className="w-9 h-9 grid place-items-center rounded-full bg-text/[0.06] hover:bg-text/[0.1] active:scale-[0.97] transition"><IconChevronLeft /></button>
+          <button aria-label="Later months" onClick={() => go(-1)} disabled={offset === 0} className="w-9 h-9 grid place-items-center rounded-full bg-text/[0.06] hover:bg-text/[0.1] active:scale-[0.97] transition disabled:opacity-30"><IconChevronRight /></button>
+          {offset > 0 && <button onClick={() => go(-offset)} className="ml-1 h-9 px-3.5 rounded-full text-[13px] font-semibold text-primary bg-primary/[0.13] hover:bg-primary/[0.2] transition-colors">This month</button>}
+        </div>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-text-muted" aria-label="Legend">
+          <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] bg-primary" />Trained, darker = longer</li>
+          <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] outline outline-1 outline-dashed outline-text/40 -outline-offset-1" />Rest, keeps your streak</li>
+          <li className="flex items-center gap-1.5"><span className="text-[11px] font-medium text-danger/90">Missed</span>planned, not trained</li>
+          <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] ring-2 ring-primary" />Today</li>
+        </ul>
       </div>
-      <div className="relative overflow-hidden">
+      <div className="relative overflow-hidden -m-1 p-1">
         <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-          <motion.div
-            key={offset}
-            custom={dir}
-            className={single ? 'grid grid-cols-1' : 'grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-10'}
+          <motion.div key={offset} className={single ? 'grid grid-cols-1' : 'grid grid-cols-1 lg:grid-cols-2 gap-8'}
             initial={{ opacity: 0, x: dir * -24 }}
             animate={{ opacity: 1, x: 0, transition: { duration: 0.22, ease: EASE_OUT } }}
-            exit={{ opacity: 0, x: dir * 24, transition: { duration: 0.18, ease: EASE_OUT } }}
-          >
-            {/* Wide windows show a third, older month */}
-            {!single && <div className="hidden 2xl:block">{month(offset + 2)}</div>}
-            {!single && month(offset + 1)}
-            {month(offset)}
+            exit={{ opacity: 0, x: dir * 24, transition: { duration: 0.18, ease: EASE_OUT } }}>
+            {shown.map(month)}
           </motion.div>
         </AnimatePresence>
       </div>
-      <p className="mt-4 text-[12.5px] text-text-muted flex flex-wrap gap-x-5 gap-y-1">
-        <span><span className="inline-block w-3 h-3 rounded-[3px] bg-primary/60 align-[-2px] mr-1.5" />Trained, darker means longer</span>
-        <span><span className="inline-block w-3 h-3 rounded-[3px] outline outline-1 outline-dashed outline-text/50 align-[-2px] mr-1.5" />Rest day, never breaks your streak</span>
-        <span>Click an empty day to mark it as a rest day.</span>
-      </p>
+      <p className="mt-3 text-[12.5px] text-text-muted">Click a trained day to open its session, or any other day to mark it as a rest day.</p>
     </div>
   );
 };
