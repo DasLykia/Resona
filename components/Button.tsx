@@ -15,7 +15,7 @@ const base =
   "before:absolute before:-inset-1 before:content-['']";
 
 const variants = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover shadow-[0_6px_16px_-6px_var(--col-primary)]",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
   // Tonal, like One UI's secondary buttons: a tint of the accent, text in the accent
   secondary: "bg-primary/[0.13] text-primary hover:bg-primary/[0.2]",
   danger: "bg-danger/[0.12] text-danger hover:bg-danger/[0.18]",

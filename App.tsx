@@ -753,7 +753,8 @@ const App: React.FC = () => {
   const routineMinutes = Math.round(routineBlocks.reduce((a, b) => a + b.duration, 0) / 60);
   const dateLabel = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const sessionTitle = sessionKind === 'routine' ? sessionRoutine.name : 'Free session';
-  const titleStatus = inSession ? sessionTitle : (statusMessage === 'Ready' ? undefined : statusMessage);
+  // During a session the exercise card already names it; the title bar stays quiet
+  const titleStatus = inSession || statusMessage === 'Ready' ? undefined : statusMessage;
   const setRange = (targetRange: PitchRange) => setSettings(s => ({ ...s, targetRange, targetPitch: rangeCenter(targetRange) }));
 
   // Median pitch of the last sessions, newest first, for the range band on Today
@@ -1222,8 +1223,8 @@ const App: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-    {/* The glowing canvas; the sidebar and every card float on it as frosted glass */}
-    <div className="h-full flex flex-col text-text canvas-glow">
+    {/* Sidebar flush on the left from the very top; the title bar is a thin drag strip laid over everything */}
+    <div className="h-full relative flex flex-col text-text bg-background">
       <TitleBar status={titleStatus} />
 
       <div className="flex-1 flex min-h-0 relative">
@@ -1262,7 +1263,7 @@ const App: React.FC = () => {
           <AnimatePresence>
             {undo && (
               <motion.div key={undo.at} role="status"
-                className="pointer-events-auto flex items-center gap-3 h-12 pl-5 pr-2 rounded-full bg-solid/90 backdrop-blur-2xl border border-[var(--glass-edge)] shadow-pop text-[13.5px] font-medium"
+                className="pointer-events-auto flex items-center gap-3 h-12 pl-5 pr-2 rounded-full bg-solid border border-[var(--glass-edge)] shadow-pop text-[13.5px] font-medium"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
                 exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }}>
@@ -1277,7 +1278,7 @@ const App: React.FC = () => {
         <AnimatePresence>
           {inSession && (
             <motion.div
-              className="absolute inset-0 z-30 canvas-glow"
+              className="absolute inset-0 z-30 bg-background"
               initial={{ opacity: 0, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1, transition: { duration: 0.22, ease: EASE_OUT } }}
               exit={{ opacity: 0, scale: 0.985, transition: { duration: 0.18, ease: EASE_OUT } }}
@@ -1291,7 +1292,7 @@ const App: React.FC = () => {
         <AnimatePresence>
           {!settings.setupDone && !inSession && (
             <motion.div
-              className="absolute inset-0 z-40 canvas-glow"
+              className="absolute inset-0 z-40 bg-background"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: 0.22, ease: EASE_OUT } }}
               exit={{ opacity: 0, scale: 0.985, transition: { duration: 0.18, ease: EASE_OUT } }}
@@ -1358,9 +1359,9 @@ const PageFrame: React.FC<{
   hint?: { show: boolean; onDismiss: () => void; text: string };
   back?: { label: string; onClick: () => void };
 }> = ({ title, aside, children, hint, back }) => (
-  <div className="px-8 2xl:px-12 pt-8 pb-12 max-w-[1680px] mx-auto">
+  <div className="px-8 2xl:px-12 pt-12 pb-12 max-w-[1680px] mx-auto">
     {back && (
-      <button onClick={back.onClick} className="-mt-3 mb-3 -ml-2 h-8 pl-2 pr-3.5 inline-flex items-center gap-1.5 rounded-full text-[13.5px] font-medium text-text-muted hover:text-text hover:bg-text/[0.07] transition-colors">
+      <button onClick={back.onClick} className="-mt-2 mb-3 -ml-2 h-8 pl-2 pr-3.5 inline-flex items-center gap-1.5 rounded-full text-[13.5px] font-medium text-text-muted hover:text-text hover:bg-text/[0.07] transition-colors">
         <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 2l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         {back.label}
       </button>

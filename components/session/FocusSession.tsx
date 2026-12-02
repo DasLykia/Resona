@@ -30,7 +30,7 @@ interface FocusSessionProps {
   usualBrightness: number | null; // median of recent sessions, for the meter's reference line
 }
 
-// The user's standing reminder, one quiet line above the exercise; click to edit it in place
+// The user's standing reminder, a chip under the exercise; click to edit it in place
 const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ text, onChange }) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
@@ -40,7 +40,7 @@ const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ 
       <div className="flex items-start gap-2 max-w-[80ch]">
         <textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} aria-label="Your focus for sessions"
           onKeyDown={e => { if (e.key === 'Escape') setEditing(false); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); }}
-          className="flex-1 resize-none [field-sizing:content] min-h-[2.25rem] rounded-lg border border-border-strong focus:border-primary bg-surface px-3 py-1.5 text-[13.5px] leading-relaxed outline-none transition-colors" />
+          className="flex-1 resize-none [field-sizing:content] min-h-[2.5rem] rounded-2xl border border-border-strong focus:border-primary bg-solid px-3.5 py-2 text-[13.5px] leading-relaxed outline-none transition-colors" />
         <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
         <Button size="sm" onClick={save}>Save</Button>
       </div>
@@ -48,8 +48,8 @@ const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ 
   }
   return (
     <button onClick={() => { setDraft(text); setEditing(true); }} title="Edit your focus"
-      className="flex items-baseline gap-2 max-w-[80ch] text-left text-[13px] rounded-md -mx-1 px-1 hover:bg-text/[0.05] transition-colors">
-      <span className="shrink-0 font-medium text-text">Focus</span>
+      className="inline-flex items-baseline gap-2 max-w-[80ch] text-left text-[13px] rounded-2xl px-3.5 py-2 bg-text/[0.06] hover:bg-text/[0.09] transition-colors">
+      <span className="shrink-0 font-semibold text-primary">Focus</span>
       <span className="text-text-muted line-clamp-2 whitespace-pre-wrap">{text || 'Add something to keep in mind while you train'}</span>
     </button>
   );
@@ -70,19 +70,35 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
   const prompts = (block?.prompts || []).filter(p => p.trim());
 
   useEffect(() => { onPauseChange(paused); }, [paused]);
-  useEffect(() => () => { beepCtx.current?.close(); }, []);
+  // Closed a moment after the session ends, so the final chime can ring out
+  useEffect(() => () => { const c = beepCtx.current; if (c) window.setTimeout(() => c.close(), 2000); }, []);
 
-  const beep = (twice = false) => {
+  // A soft two-note chime when an exercise ends; a rising three-note one when the routine is done.
+  // Sine tones with a quick fade-in and a long fade-out (no clicks), a touch of the octave for warmth, low-passed.
+  const beep = (finished = false) => {
     if (beepVolume <= 0) return;
     const ctx = beepCtx.current ?? (beepCtx.current = new AudioContext());
-    [0, twice ? 0.25 : null].forEach(offset => {
-      if (offset === null) return;
-      const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.frequency.value = 440;
-      gain.gain.value = beepVolume;
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(ctx.currentTime + offset);
-      osc.stop(ctx.currentTime + offset + 0.18);
+    const out = ctx.createBiquadFilter();
+    out.type = 'lowpass';
+    out.frequency.value = 2600;
+    out.connect(ctx.destination);
+    const notes = finished ? [523.25, 659.25, 783.99] : [659.25, 987.77]; // C5 E5 G5, or E5 B5
+    notes.forEach((hz, i) => {
+      const t = ctx.currentTime + 0.02 + i * 0.13;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(0.22 * beepVolume, t + 0.015);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + (finished && i === notes.length - 1 ? 1.4 : 0.9));
+      env.connect(out);
+      [[1, 1], [2, 0.12]].forEach(([mult, level]) => {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = hz * mult;
+        g.gain.value = level;
+        osc.connect(g).connect(env);
+        osc.start(t);
+        osc.stop(t + 1.5);
+      });
     });
   };
 
@@ -120,7 +136,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
   return (
     <div className="h-full flex flex-col">
       {isRoutine && (
-        <div className="flex gap-1.5 px-8 pt-5" aria-hidden="true">
+        <div className="flex gap-1.5 px-8 pt-11" aria-hidden="true">
           {blocks.map((b, i) => (
             <div key={b.id} className="h-1.5 rounded-full bg-text/10 overflow-hidden" style={{ flexGrow: weights[i], flexBasis: 0 }}>
               <div className="h-full bg-primary transition-[width] duration-1000 ease-linear" style={{ width: `${blockDone(i) * 100}%` }} />
@@ -129,8 +145,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex flex-col px-8 pt-5 pb-4 gap-4">
-        <div className="shrink-0 px-1"><FocusNote text={focus} onChange={onFocusChange} /></div>
+      <div className={`flex-1 min-h-0 flex flex-col px-8 pb-4 gap-4 ${isRoutine ? 'pt-5' : 'pt-12'}`}>
         {/* The exercise and its timer: one hero card, the timer inside a ring that fills as the exercise runs */}
         <header className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-10 shrink-0">
           <div className="min-w-0 relative">
@@ -150,6 +165,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
                 </p>
               </motion.div>
             </AnimatePresence>
+            <div className="mt-4"><FocusNote text={focus} onChange={onFocusChange} /></div>
           </div>
           <div className={`relative shrink-0 w-44 h-44 grid place-items-center transition-opacity duration-200 ${paused ? 'opacity-50' : ''}`}>
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
