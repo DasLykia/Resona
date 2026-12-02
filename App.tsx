@@ -7,6 +7,7 @@ import type { UpdateInfo } from 'velopack';
 import { Button } from './components/Button';
 import { Modal } from './components/Modal';
 import { Card } from './components/Card';
+import { CountUp, Sparkline, MiniBars, WeekRing } from './components/Lively';
 import type { BackgroundConfig } from './electron';
 import { Segmented } from './components/Segmented';
 import { Sidebar, Route, PROGRESS_PAGES, SETTINGS_PAGES } from './components/shell/Sidebar';
@@ -813,17 +814,33 @@ const App: React.FC = () => {
 
   // Rest today: nothing planned, or the day is marked as time off
   const markedOffToday = !!stats.sickDays[getLocalISODate()];
-  const restToday = (plannedTodayId(settings) === null || markedOffToday) && !trainAnyway;
+  // A day without a routine in the week plan is a rest day, whatever was picked or started earlier today.
+  // "Train anyway" opens it up; a pick for today only changes which routine runs on a planned day.
+  const restToday = (settings.weekPlan[new Date().getDay()] == null || markedOffToday) && !trainAnyway;
+  const weekDays = (() => {
+      const t = new Date(); t.setHours(0, 0, 0, 0);
+      const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+      return Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
+  })();
+  const isPlannedDay = (d: Date) => settings.trainingDays.length === 0 || settings.trainingDays.includes(d.getDay());
+  const weekPlanned = weekDays.filter(isPlannedDay).length;
+  const weekTrained = weekDays.filter(d => isPlannedDay(d) && stats.history[getLocalISODate(d)]).length;
+  const weekRing = <div className="hidden lg:block shrink-0"><WeekRing trained={weekTrained} planned={weekPlanned} streak={stats.currentStreak} /></div>;
+
   // The hero card: what today holds and the one big Start button, tinted in the accent like a One UI widget
   const todayStart = restToday ? (
-    <section className="glass hero-tint rounded-3xl p-6">
+    <section className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
+      <div className="min-w-0">
       <p className="text-[13px] font-semibold text-primary">{markedOffToday ? 'Time off' : 'Rest day'}</p>
       <h2 className="mt-1 text-[26px] font-bold tracking-[-0.02em] leading-tight">{markedOffToday ? 'Enjoy the break' : 'Nothing planned today'}</h2>
       <p className="mt-1.5 text-[14px] text-text-muted max-w-[46ch]">{markedOffToday ? 'Today is marked as a rest day, so your streak waits for you.' : 'Resting is part of training, and it never breaks your streak.'}</p>
       <div className="mt-5"><Button variant="secondary" size="lg" onClick={() => setTrainAnyway(true)}>Train anyway</Button></div>
+      </div>
+      {weekRing}
     </section>
   ) : (
-    <section className="glass hero-tint rounded-3xl p-6">
+    <section className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
+      <div className="min-w-0">
       <p className="text-[13px] font-semibold text-primary">Today’s routine</p>
       <div className="mt-1 text-[26px] font-bold tracking-[-0.02em] leading-tight">
         <RoutinePicker routines={settings.routines} activeId={activeRoutineOf(settings).id}
@@ -838,6 +855,8 @@ const App: React.FC = () => {
         <Button size="lg" onClick={() => initiateSession('routine')} disabled={routineIsEmpty} className="min-w-[168px]">Start session</Button>
         <Button variant="secondary" size="lg" onClick={() => initiateSession('free')}>Free session</Button>
       </div>
+      </div>
+      {weekRing}
     </section>
   );
 
@@ -1042,6 +1061,11 @@ const App: React.FC = () => {
   const otherRecordings = recordings.filter(r => !linkedRecordingIds.has(r.id));
   const recordingMB = recordings.reduce((sum, r) => sum + (r.size || 0), 0) / 1e6;
   const totalMinutes = Math.round(stats.totalTrainingTime / 60);
+  const weeklyMinutes = Array.from({ length: 8 }, (_, w) => {
+      let secs = 0;
+      for (let d = 0; d < 7; d++) { const day = new Date(weekDays[0]); day.setDate(day.getDate() - (7 - w) * 7 + 7 + d); secs += stats.history[getLocalISODate(day)] || 0; }
+      return secs / 60;
+  });
 
   const openDay = (day: string) => {
       const s = sessions.find(x => getLocalISODate(new Date(x.startTime)) === day);
@@ -1068,11 +1092,14 @@ const App: React.FC = () => {
       <div className="space-y-5">
       {/* At a glance, like the tiles at the top of a health app */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-5">
-        <StatTile label="Latest median" value={latest?.stats.median ?? '–'} unit="Hz" note={`Range ${settings.targetRange.low}–${settings.targetRange.high} Hz`} />
-        <StatTile label="Time in range" value={latest ? latest.stats.inRangePct : '–'} unit="%" note="Last session" />
-        <StatTile label="Streak" value={stats.currentStreak} unit={plural(stats.currentStreak, 'day')} note={`Longest ${longestStreak} ${plural(longestStreak, 'day')}`} />
+        <StatTile label="Latest median" value={latest?.stats.median ?? '–'} unit="Hz" note={`Range ${settings.targetRange.low}–${settings.targetRange.high} Hz`}
+          chart={<Sparkline values={recentMedians.map(m => m.stats.median!).reverse()} />} />
+        <StatTile label="Time in range" value={latest ? latest.stats.inRangePct : '–'} unit="%" note="Last session"
+          chart={<Sparkline values={recentMedians.map(m => m.stats.inRangePct).reverse()} />} />
+        <StatTile label="Streak" value={stats.currentStreak} unit={plural(stats.currentStreak, 'day')} note={`Longest ${longestStreak} ${plural(longestStreak, 'day')}`}
+          chart={<MiniBars values={weekDays.map(d => (stats.history[getLocalISODate(d)] || 0) / 60)} />} />
         <StatTile label="Total training" value={totalMinutes >= 60 ? Math.floor(totalMinutes / 60) : totalMinutes} unit={totalMinutes >= 60 ? 'h' : 'min'}
-          note={`${stats.totalSessions} ${plural(stats.totalSessions, 'session')}`} />
+          note={`${stats.totalSessions} ${plural(stats.totalSessions, 'session')}`} chart={<MiniBars values={weeklyMinutes} />} />
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
         <Card title="Pitch over time" className="min-w-0 !p-6 xl:col-span-2 xl:row-span-2"><PitchTrend points={trendPoints} range={settings.targetRange} onSelect={jumpToSession} /></Card>
@@ -1365,14 +1392,17 @@ const MIN_SAVED_SECONDS = 30; // shorter sessions are treated as accidental unti
 // Left-anchored next to the nav like Windows Settings. `wide` pages grow into columns on big screens
 // (up to 2200px); settings stay a readable 760px. The hint is the page's one-line first-visit explanation.
 // A big number with its label, like the summary tiles of a health app
-const StatTile: React.FC<{ label: string; value: React.ReactNode; unit?: string; note?: string }> = ({ label, value, unit, note }) => (
-  <div className="glass rounded-3xl px-5 py-4">
-    <p className="text-[13px] font-semibold text-text-muted">{label}</p>
-    <p className="mt-1.5 flex items-baseline gap-1.5">
-      <span className="font-mono tabular-nums text-[32px] font-bold tracking-[-0.03em] leading-none">{value}</span>
-      {unit && <span className="text-[14px] font-medium text-text-muted">{unit}</span>}
-    </p>
-    {note && <p className="mt-1.5 text-[12.5px] text-text-muted truncate">{note}</p>}
+const StatTile: React.FC<{ label: string; value: number | string; unit?: string; note?: string; chart?: React.ReactNode }> = ({ label, value, unit, note, chart }) => (
+  <div className="glass rounded-3xl px-5 py-4 flex items-end justify-between gap-4">
+    <div className="min-w-0">
+      <p className="text-[13px] font-semibold text-text-muted">{label}</p>
+      <p className="mt-1.5 flex items-baseline gap-1.5">
+        <span className="font-mono tabular-nums text-[32px] font-bold tracking-[-0.03em] leading-none">{typeof value === 'number' ? <CountUp value={value} /> : value}</span>
+        {unit && <span className="text-[14px] font-medium text-text-muted">{unit}</span>}
+      </p>
+      {note && <p className="mt-1.5 text-[12.5px] text-text-muted truncate">{note}</p>}
+    </div>
+    {chart && <div className="shrink-0 hidden 2xl:block pb-1">{chart}</div>}
   </div>
 );
 
@@ -1381,8 +1411,12 @@ const PageFrame: React.FC<{
   title: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode;
   hint?: { show: boolean; onDismiss: () => void; text: string };
   back?: { label: string; onClick: () => void };
-}> = ({ title, aside, children, hint, back }) => (
-  <div className="px-8 2xl:px-10 pt-12 pb-10">
+}> = ({ title, aside, children, hint, back }) => {
+  // Number the cards in reading order, so CSS can stagger their entrance
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { page.current?.querySelectorAll<HTMLElement>('.glass').forEach((el, i) => el.style.setProperty('--i', String(i))); }, []);
+  return (
+  <div ref={page} className="page-in px-8 2xl:px-10 pt-12 pb-10">
     {back && (
       <button onClick={back.onClick} className="-mt-2 mb-3 -ml-2 h-8 pl-2 pr-3.5 inline-flex items-center gap-1.5 rounded-full text-[13.5px] font-medium text-text-muted hover:text-text hover:bg-text/[0.07] transition-colors">
         <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 2l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -1396,7 +1430,8 @@ const PageFrame: React.FC<{
     {hint && <PageHint show={hint.show} onDismiss={hint.onDismiss}>{hint.text}</PageHint>}
     {children}
   </div>
-);
+  );
+};
 
 // Tabs inside a page: One UI pill tabs, the filled pill slides between them
 const PageTabs: React.FC<{ tabs: readonly { id: string; label: string }[]; value: string; onChange: (id: string) => void }> = ({ tabs, value, onChange }) => (
