@@ -1,5 +1,5 @@
 import { VelopackApp, UpdateManager } from 'velopack';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, screen, Tray } from "electron";
 import fs from "fs/promises";
 import path from "path";
 import { spawnSync } from "child_process";
@@ -39,27 +39,25 @@ app.setAppUserModelId("velopack.Resona");
 // Keep a global reference of the window object to send messages
 let win;
 
-const TITLEBAR_HEIGHT = 36;
-let zoom = 1; // interface size; the native caption buttons scale with the page's title bar
-const overlayFor = (dark) => ({
-  color: "#00000000",
-  symbolColor: dark ? "#f2f2f2" : "#1c1c1c",
-  height: Math.round(TITLEBAR_HEIGHT * zoom),
-});
-
 function createWindow() {
-  const defaultBounds = { width: 1200, height: 800 };
-  const bounds = store.get("windowBounds", defaultBounds);
+  // Reopens at the size and place it was closed at; maximized (full screen, taskbar visible) on first start
+  // and whenever it was closed maximized. A position on a monitor that is no longer there is dropped.
+  const saved = store.get("windowBounds", { width: 1280, height: 820 });
+  const onScreen = saved.x !== undefined && screen.getAllDisplays().some(({ workArea: a }) =>
+    saved.x < a.x + a.width - 80 && saved.x + saved.width > a.x + 80 && saved.y >= a.y - 10 && saved.y < a.y + a.height - 80);
+  const bounds = onScreen ? saved : { width: saved.width, height: saved.height };
+  const maximized = store.get("windowMaximized", true);
 
   win = new BrowserWindow({
     ...bounds,
     minWidth: 880,
     minHeight: 600,
-    // Mica behind a transparent page; the app draws its own title bar, Windows keeps the caption buttons
+    show: false, // shown once ready and already maximized, so it never flashes at the small size first
+    // The page draws the whole title bar, including minimize, maximize and close
     backgroundColor: "#00000000",
     backgroundMaterial: "mica",
-    titleBarStyle: "hidden",
-    titleBarOverlay: overlayFor(nativeTheme.shouldUseDarkColors),
+    frame: false,
+    thickFrame: true, // keeps the Windows resize edges, snapping and shadow on a frameless window
     icon: path.join(__dirname, "../build/icon.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"), 
@@ -72,14 +70,21 @@ function createWindow() {
 
   Menu.setApplicationMenu(null);
 
+  // The normal (not maximized) bounds are what a restore goes back to; maximized is stored separately
   const saveState = () => {
-    if (!win.isDestroyed()) {
-      store.set("windowBounds", win.getBounds());
-    }
+    if (win.isDestroyed()) return;
+    store.set("windowBounds", win.getNormalBounds());
+    store.set("windowMaximized", win.isMaximized());
   };
+  const sendMax = () => { if (!win.isDestroyed()) win.webContents.send("window:maximized", win.isMaximized()); };
 
+  if (maximized) win.maximize();
+  win.once("ready-to-show", () => win.show());
   win.on("resize", saveState);
   win.on("move", saveState);
+  win.on("maximize", () => { saveState(); sendMax(); });
+  win.on("unmaximize", () => { saveState(); sendMax(); });
+  win.webContents.on("did-finish-load", sendMax);
   win.on("close", (e) => {
     saveState();
     // Mid-session: the page asks first, saves what was recorded, then calls app:close-now
@@ -135,17 +140,19 @@ ipcMain.on("window:set-theme", (event, source) => {
   if (["system", "light", "dark"].includes(source)) nativeTheme.themeSource = source;
 });
 
-// Interface size (Settings › Appearance, Ctrl +/−). Page zoom keeps layout and popover maths consistent.
+// Interface size (Settings > Appearance, Ctrl +/-). Page zoom keeps layout and popover maths consistent.
 ipcMain.on("window:set-zoom", (event, factor) => {
   if (typeof factor !== "number" || !(factor >= 0.8 && factor <= 1.6) || !win || win.isDestroyed()) return;
-  zoom = factor;
   win.webContents.setZoomFactor(factor);
-  win.setTitleBarOverlay(overlayFor(nativeTheme.shouldUseDarkColors));
 });
 
-nativeTheme.on("updated", () => {
-  if (win && !win.isDestroyed()) win.setTitleBarOverlay(overlayFor(nativeTheme.shouldUseDarkColors));
+// The page's own caption buttons
+ipcMain.on("window:minimize", () => { if (win && !win.isDestroyed()) win.minimize(); });
+ipcMain.on("window:toggle-maximize", () => {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMaximized()) win.unmaximize(); else win.maximize();
 });
+ipcMain.on("window:close", () => { if (win && !win.isDestroyed()) win.close(); });
 
 // --- Export recordings ---
 // The renderer only sends a file name and bytes; files land in the folder the user picked here, never elsewhere

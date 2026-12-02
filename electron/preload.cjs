@@ -11,6 +11,10 @@ contextBridge.exposeInMainWorld("velopackApi", {
 contextBridge.exposeInMainWorld("resonaWindow", {
     setTheme: (source) => ipcRenderer.send("window:set-theme", source),
     setZoom: (factor) => ipcRenderer.send("window:set-zoom", factor),
+    minimize: () => ipcRenderer.send("window:minimize"),
+    toggleMaximize: () => ipcRenderer.send("window:toggle-maximize"),
+    close: () => ipcRenderer.send("window:close"),
+    onMaximized: (cb) => { const h = (e, v) => cb(v); ipcRenderer.on("window:maximized", h); return () => ipcRenderer.off("window:maximized", h); },
     setBackground: (config) => ipcRenderer.send("app:set-background", config),
     setBusy: (busy) => ipcRenderer.send("app:set-busy", busy),
     closeNow: () => ipcRenderer.send("app:close-now"),
