@@ -1101,8 +1101,10 @@ const App: React.FC = () => {
         <StatTile label="Total training" value={totalMinutes >= 60 ? Math.floor(totalMinutes / 60) : totalMinutes} unit={totalMinutes >= 60 ? 'h' : 'min'}
           note={`${stats.totalSessions} ${plural(stats.totalSessions, 'session')}`} chart={<MiniBars values={weeklyMinutes} />} />
       </div>
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
-        <Card title="Pitch over time" className="min-w-0 !p-6 xl:col-span-2 xl:row-span-2"><PitchTrend points={trendPoints} range={settings.targetRange} onSelect={jumpToSession} /></Card>
+      {/* Trend over two thirds; range and goals stacked beside it, the goals card stretching so both columns end together */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <Card title="Pitch over time" className="min-w-0 !p-6 xl:col-span-2"><PitchTrend points={trendPoints} range={settings.targetRange} onSelect={jumpToSession} /></Card>
+        <div className="flex flex-col gap-5 min-w-0">
           <Card title="Your target range" action={<RangeEditor range={settings.targetRange} onChange={setRange} />}>
             <RangeBand
               range={settings.targetRange}
@@ -1114,7 +1116,7 @@ const App: React.FC = () => {
                 : 'After your first session, your median pitch shows on this scale.'}
             </p>
           </Card>
-          <div className="glass rounded-3xl p-5">
+          <div className="glass rounded-3xl p-5 flex-1">
           <Goals
             goals={goals}
             stats={stats}
@@ -1124,6 +1126,7 @@ const App: React.FC = () => {
             onRemoveHistory={id => undoable('Goal removed from history', () => handleDeleteHistoryEntry(id))}
           />
           </div>
+        </div>
         <Card title="Calendar" className="xl:col-span-3">
           {consistencySentence}
           <ActivityCalendar minutesByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
