@@ -9,6 +9,8 @@ import { PlayPauseIcon, SeekBar, fmtClock } from '../RecordingPlayer';
 import { PitchTrace } from './PitchTrace';
 import { ExportButton } from '../ExportButton';
 import { exportName } from '../../services/wav';
+import { melodyLabel, sessionMelody } from '../../services/melody';
+import { checksOf, isCheck } from '../../services/voiceCheck';
 
 type Side = 'then' | 'now';
 
@@ -26,11 +28,22 @@ const useBlobUrl = (id?: string) => {
   return url;
 };
 
-// Two sessions with recordings: A/B playback at the same position, both traces over the band
-export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: PitchRange; title: (s: TrainingSession) => string }> = ({ sessions, range, title }) => {
+// Two sessions with recordings: A/B playback at the same position, both traces over the band.
+// Starts on `initial` (ids), else the first and latest voice check of the same text, else the first and latest session
+export const CompareRecordings: React.FC<{
+  sessions: TrainingSession[]; range: PitchRange; title: (s: TrainingSession) => string;
+  initial?: [string, string] | null; voiceCheck: React.ReactNode;
+}> = ({ sessions, range, title, initial, voiceCheck }) => {
   const withRec = useMemo(() => sessions.filter(s => s.recordingId).sort((a, b) => a.startTime - b.startTime), [sessions]);
-  const [thenId, setThenId] = useState<string | undefined>(withRec[0]?.id);
-  const [nowId, setNowId] = useState<string | undefined>(withRec[withRec.length - 1]?.id);
+  const [firstPick, lastPick] = useMemo(() => {
+    const latest = withRec.filter(isCheck).at(-1);
+    const checks = latest ? checksOf(withRec, latest.checkText) : [];
+    const training = withRec.filter(s => s.mode !== 'check');
+    const from = checks.length > 1 ? checks : training.length > 1 ? training : withRec;
+    return [from[0]?.id, from.at(-1)?.id];
+  }, [withRec]);
+  const [thenId, setThenId] = useState<string | undefined>(initial?.[0] ?? firstPick);
+  const [nowId, setNowId] = useState<string | undefined>(initial?.[1] ?? lastPick);
   const [side, setSide] = useState<Side>('now');
   const [playing, setPlaying] = useState(false);
   const [t, setT] = useState(0);
@@ -42,8 +55,8 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
 
   // Keep picks valid when sessions are added or deleted
   useEffect(() => {
-    if (!withRec.some(s => s.id === thenId)) setThenId(withRec[0]?.id);
-    if (!withRec.some(s => s.id === nowId)) setNowId(withRec[withRec.length - 1]?.id);
+    if (!withRec.some(s => s.id === thenId)) setThenId(firstPick);
+    if (!withRec.some(s => s.id === nowId)) setNowId(lastPick);
   }, [withRec]);
 
   const a = withRec.find(s => s.id === thenId), b = withRec.find(s => s.id === nowId);
@@ -54,6 +67,7 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
       <div className="min-h-[320px] grid place-content-center text-center">
         <p className="text-[18px] font-bold tracking-[-0.01em]">Hear how your voice changed</p>
         <p className="mt-1 text-[14px] text-text-muted max-w-[46ch]">With two recorded sessions, you can play an early one against a recent one here. You have <span className="tabular-nums text-text">{withRec.length}</span> so far.</p>
+        <div className="mt-6 max-w-[46ch] text-left">{voiceCheck}</div>
       </div>
     );
   }
@@ -79,6 +93,7 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
     else { el.pause(); setPlaying(false); }
   };
 
+  const ma = a && sessionMelody(a), mb = b && sessionMelody(b);
   const sa = computePitchStats(a?.pitchData, range), sb = computePitchStats(b?.pitchData, range);
 
   const pick = (set: (id: string) => void) => (id: string) => {
@@ -124,7 +139,15 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
         <div className="mt-6 grid grid-cols-2 gap-1.5">
           <Change label="Median pitch" from={sa.median} to={sb.median} unit=" Hz" />
           <Change label="Time in range" from={sa.median === null ? null : sa.inRangePct} to={sb.median === null ? null : sb.inRangePct} unit="%" />
+          {ma && mb && (
+            <div className="col-span-2 rounded-2xl bg-text/[0.04] px-4 py-3">
+              <p className="text-[13px] font-semibold text-text-muted">Speech melody</p>
+              <p className="mt-1 text-[28px] font-bold tracking-[-0.03em] leading-tight">{melodyLabel(ma.value) === melodyLabel(mb.value) ? melodyLabel(mb.value) : `${melodyLabel(ma.value)} → ${melodyLabel(mb.value)}`}</p>
+              <p className="text-[13px] tabular-nums text-text-muted">{ma.value} → {mb.value} semitones{(ma.mixed || mb.mixed) && '. Includes scales and slides, not only talking'}</p>
+            </div>
+          )}
         </div>
+        <div className="mt-1.5">{voiceCheck}</div>
       </div>
 
       <PitchTrace

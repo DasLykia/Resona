@@ -32,6 +32,15 @@ export interface VocalHealthLog {
   notes?: string;
 }
 
+// When an exercise ran, in ms of active session time (the clock pitchData uses)
+export interface SessionExercise {
+  id: string;
+  title: string;
+  kind: string; // id from EXERCISE_KINDS
+  start: number;
+  end: number;
+}
+
 export interface TrainingSession {
   id: string;
   startTime: number;
@@ -46,7 +55,9 @@ export interface TrainingSession {
   routineUsed?: string;
   milestone?: string; // user's title when marked as a milestone (Journey tab)
   routineName?: string; // name at the time of the session, so renaming or deleting the routine keeps history
-  mode?: 'structured' | 'simple';
+  mode?: 'structured' | 'simple' | 'check'; // check: weekly voice check, not training (no streak, XP or trends)
+  exercises?: SessionExercise[]; // routine sessions; unset before this was recorded
+  checkText?: string; // what was read in a voice check; only checks of the same text are compared
 }
 
 export interface Recording {
@@ -95,6 +106,8 @@ export interface AppSettings {
   activeRoutineId: string; // last routine picked; the fallback when a plan day has none
   weekPlan: (string | null)[]; // routine per weekday, index = Date.getDay(), null = rest. Training days are derived from it.
   todayOverride?: { date: string; routineId: string }; // "just today" pick from Today
+  voiceCheckText?: string; // the user's own text; unset = VOICE_CHECK_TEXT
+  voiceCheckSkipped?: number; // when "Skip this week" was clicked
   seenRecap?: string; // "2026-10": last month whose recap nudge was opened or dismissed on Today
   uiScale?: 'auto' | '1' | '1.15' | '1.3'; // interface size; auto picks from the window width
   // Background (installed app only): start at login, stay in the tray when closed, daily training reminder

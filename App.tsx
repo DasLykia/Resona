@@ -8,7 +8,7 @@ import { Button } from './components/Button';
 import { Modal } from './components/Modal';
 import { Card } from './components/Card';
 import { CountUp, Sparkline, MiniBars, WeekRing } from './components/Lively';
-import { ExerciseBadge, RoutineBar } from './components/Badges';
+import { ExerciseBadge, guessKind, RoutineBar } from './components/Badges';
 import type { BackgroundConfig } from './electron';
 import { Segmented } from './components/Segmented';
 import { Sidebar, Route, PROGRESS_PAGES, SETTINGS_PAGES } from './components/shell/Sidebar';
@@ -17,7 +17,7 @@ import { LevelProgressModal } from './components/LevelProgressModal';
 
 import { 
   AppSettings, AppState, Recording, Routine, UserStats, TrainingSession, Goal, 
-  PitchDataPoint, PitchRange, ColorTheme 
+  PitchDataPoint, PitchRange, ColorTheme, SessionExercise
 } from './types';
 import { 
   DEFAULT_SETTINGS, INITIAL_STATS, STORAGE_KEYS, ACHIEVEMENTS_LIST, 
@@ -34,6 +34,8 @@ import { exportName } from './services/wav';
 import { RoutinePage, RoutinePicker, NewRoutineMenu, RoutineList, WeekPlanEditor } from './components/routines/RoutinesView';
 import { RoutineNameTitle } from './components/routines/RoutineEditor';
 import { ThisWeek } from './components/today/ThisWeek';
+import { VoiceCheck, VoiceCheckResult } from './components/session/VoiceCheck';
+import { checksOf, MIN_CHECK_SECONDS, VOICE_CHECK_TEXT, voiceCheckDue } from './services/voiceCheck';
 import { RecentSessions } from './components/today/RecentSessions';
 import { useWide } from './components/useWide';
 import { PageHint } from './components/PageHint';
@@ -149,6 +151,8 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const [stats, setStats] = useState<UserStats>(() => loadFromStorage(STORAGE_KEYS.STATS, INITIAL_STATS));
   const [recordings, setRecordings] = useState<Recording[]>(() => loadFromStorage(STORAGE_KEYS.RECORDINGS, []));
   const [sessions, setSessions] = useState<TrainingSession[]>(initialSessions);
+  // Voice checks are kept with the sessions but aren't training: trends, medians and recaps leave them out
+  const training = useMemo(() => sessions.filter(s => s.mode !== 'check'), [sessions]);
   const [goals, setGoals] = useState<Goal[]>(() => loadFromStorage(STORAGE_KEYS.GOALS, []));
   const [appVersion, setAppVersion] = useState(version);
 
@@ -165,7 +169,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const [highlight, setHighlight] = useState<{ id: string; at: number } | null>(null);
 
   // Session State
-  const [sessionKind, setSessionKind] = useState<'routine' | 'free'>('routine');
+  const [sessionKind, setSessionKind] = useState<'routine' | 'free' | 'check'>('routine');
   const [sessionRoutineId, setSessionRoutineId] = useState('');
   const [trainAnyway, setTrainAnyway] = useState(false); // rest day on Today, but the user wants to train
   const [halfTime, setHalfTime] = useState(false); // "Shorter session" after a strained week
@@ -181,6 +185,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const pauseStartRef = useRef(0);
   const pausedTotalRef = useRef(0);
   const pitchDataRef = useRef<PitchDataPoint[]>([]);
+  const exercisesRef = useRef<SessionExercise[]>([]);
   const pitchIntervalRef = useRef<number | null>(null);
   const finishingRef = useRef(false);
   const savedRef = useRef(false);
@@ -287,6 +292,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
         pausedRef.current = false;
         pausedTotalRef.current = 0;
         pitchDataRef.current = [];
+        exercisesRef.current = [];
         finishingRef.current = false;
         savedRef.current = false;
         setSaveError(null);
@@ -328,6 +334,25 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     }
   };
 
+  // Notes when each exercise starts and ends, on the pitch data's clock, for the results per exercise
+  const markExercise = (index: number) => {
+      const at = (pausedRef.current ? pauseStartRef.current : Date.now()) - startTimeRef.current - pausedTotalRef.current;
+      const last = exercisesRef.current.at(-1), b = sessionRoutine.blocks[index];
+      if (last) last.end = at;
+      exercisesRef.current.push({ id: b.id, title: b.title, kind: b.icon ?? guessKind(b.title), start: at, end: at });
+  };
+
+  const startVoiceCheck = () => { setSessionKind('check'); setAppState(AppState.PRE_FLIGHT); };
+  // Drops the reading without saving it
+  const discardVoiceCheck = async (next: AppState) => {
+      if (finishingRef.current) return;
+      finishingRef.current = true;
+      if (pitchIntervalRef.current) clearInterval(pitchIntervalRef.current);
+      if (settings.enableRecording) await audioService.stopRecording().catch(() => {});
+      audioService.close();
+      setAppState(next);
+  };
+
   const finishWorkout = async () => {
     // A double click or the last block timing out mid-save must not save twice
     if (finishingRef.current) return;
@@ -344,7 +369,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
         }
         audioService.close();
         // Autosave, except accidental starts: very short sessions wait for "Save anyway"
-        if (activeSeconds() >= MIN_SAVED_SECONDS) await saveSession(blob);
+        if (activeSeconds() >= minSeconds) await saveSession(blob);
     } catch (e) {
         // Never trap the user in focus mode: land on the not-saved screen with a retry
         console.error('Failed to finish session', e);
@@ -361,6 +386,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       catch (e) { console.error('Retry save failed', e); setSaveError('Saving failed again. Check free disk space, then try again.'); }
   };
 
+  const minSeconds = sessionKind === 'check' ? MIN_CHECK_SECONDS : MIN_SAVED_SECONDS;
   const activeSeconds = () => Math.round((endTimeRef.current - startTimeRef.current - pausedTotalRef.current) / 1000);
 
   // Milestone confetti in the accent palette, after the summary has entered
@@ -436,7 +462,8 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
         newLevel++;
     }
 
-    const isRoutine = sessionKind === 'routine';
+    const isRoutine = sessionKind === 'routine', isCheck = sessionKind === 'check';
+    if (exercisesRef.current.length) exercisesRef.current.at(-1)!.end = endTime - startTimeRef.current - pausedTotalRef.current;
     const newSession: TrainingSession = {
         id: crypto.randomUUID(),
         startTime: startTimeRef.current,
@@ -448,7 +475,9 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
         targetRange: settings.targetRange,
         routineUsed: isRoutine ? sessionRoutine.id : undefined,
         routineName: isRoutine ? sessionRoutine.name : undefined,
-        mode: isRoutine ? 'structured' : 'simple'
+        mode: isCheck ? 'check' : isRoutine ? 'structured' : 'simple',
+        exercises: isRoutine ? exercisesRef.current : undefined,
+        checkText: isCheck ? checkText : undefined
     };
 
     const updatedSessions = [newSession, ...sessions];
@@ -461,6 +490,12 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
         throw e;
     }
     if (newRec) setRecordings(prev => [newRec, ...prev]);
+    if (isCheck) { // not training: no XP, streak, goals or achievements
+        setSessions(updatedSessions);
+        setLastResult({ sessionId: newSession.id, xpGained: 0, levelUpTo: null });
+        setStatusMessage('Voice check saved');
+        return;
+    }
     if (newLevel > stats.level) celebrate({ particleCount: 140, spread: 90, origin: { y: 0.6 } });
     
     // Update Stats & Persistent History
@@ -725,7 +760,8 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   useEffect(() => window.resonaWindow?.onGo?.(() => navigate({ section: 'today', sub: '' })), []);
   const endAndClose = async () => {
       setAskClose(false);
-      await finishWorkout();
+      if (sessionKind === 'check') await discardVoiceCheck(AppState.IDLE);
+      else await finishWorkout();
       await new Promise(r => setTimeout(r, 300)); // let the storage effects write before the page unloads
       window.resonaWindow?.closeNow();
   };
@@ -772,15 +808,15 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const setRange = (targetRange: PitchRange) => setSettings(s => ({ ...s, targetRange, targetPitch: rangeCenter(targetRange) }));
 
   // Median pitch of the last sessions, newest first, for the range band on Today
-  const recentMedians = useMemo(() => sessions.slice(0, 10)
+  const recentMedians = useMemo(() => training.slice(0, 10)
       .map(s => ({ id: s.id, stats: computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange) }))
-      .filter(x => x.stats.median !== null), [sessions, settings.targetRange]);
+      .filter(x => x.stats.median !== null), [training, settings.targetRange]);
   const latest = recentMedians[0];
   // Your usual resonance: the middle of your last 10 sessions that measured it
   const usualBrightness = useMemo(() => {
-      const xs = sessions.map(s => medianBrightness(s.pitchData)).filter((b): b is number => b !== null).slice(0, 10).sort((a, b) => a - b);
+      const xs = training.map(s => medianBrightness(s.pitchData)).filter((b): b is number => b !== null).slice(0, 10).sort((a, b) => a - b);
       return xs.length ? xs[Math.floor(xs.length / 2)] : null;
-  }, [sessions]);
+  }, [training]);
 
   const finishSetup = (r: SetupResult) => {
       audioService.close();
@@ -801,9 +837,13 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       navigate({ section: 'today', sub: '' });
   };
 
+  // Opens Then and now on two given sessions; any other way in picks its own
+  const [comparePair, setComparePair] = useState<[string, string] | null>(null);
+  const compareWithFirst = (id: string, first?: string) => { navigate({ section: 'progress', sub: 'compare' }); if (first) setComparePair([first, id]); };
   const navigate = (r: Route) => {
       setRoute(r);
       setHighlight(null);
+      setComparePair(null);
   };
   // Week plan: training days are derived from it so the streak code keeps working unchanged
   const setWeekPlan = (weekPlan: WeekPlan) => setSettings(s => ({ ...s, weekPlan, trainingDays: daysFromPlan(weekPlan) }));
@@ -826,7 +866,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const hint = (k: string, text: string) => ({ show: showHint(k), onDismiss: () => dismissHint(k), text });
 
   const trendPoints: TrendPoint[] = useMemo(() => {
-      const live: TrendPoint[] = sessions.map(s => {
+      const live: TrendPoint[] = training.map(s => {
           const st = computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange);
           return { id: s.id, date: s.startTime, median: st.median, inRangePct: st.inRangePct, strain: sessionStrain(s), brightness: medianBrightness(s.pitchData) };
       });
@@ -835,7 +875,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       const kept: TrendPoint[] = (stats.healthTrends || []).filter(t => !ends.has(t.date))
           .map(t => ({ id: `kept-${t.date}`, date: t.date, median: null, inRangePct: 0, strain: strainFromEffort(t.effort), kept: true }));
       return [...live, ...kept].sort((a, b) => a.date - b.date);
-  }, [sessions, stats.healthTrends, settings.targetRange]);
+  }, [training, sessions, stats.healthTrends, settings.targetRange]);
 
   // Rest today: nothing planned, or the day is marked as time off
   const markedOffToday = !!stats.sickDays[getLocalISODate()];
@@ -951,6 +991,24 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     </div>
   );
 
+  // Weekly voice check: due a week after the last one, on Today until done or skipped
+  const checkText = settings.voiceCheckText ?? VOICE_CHECK_TEXT;
+  const checks = checksOf(sessions, checkText);
+  const voiceCheckNote = !markedOffToday && voiceCheckDue(sessions, settings.voiceCheckSkipped) && (
+    <div className="glass rounded-3xl px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="flex-1 min-w-[16rem] text-[14px]"><span className="font-semibold">{checks.length ? 'Time for your weekly voice check.' : 'Record your starting point.'}</span> <span className="text-text-muted">{checks.length ? 'Same text, about 30 seconds.' : 'Read a short text once a week, about 30 seconds, and hear how your voice changes.'}</span></p>
+      <Button variant="secondary" size="sm" onClick={startVoiceCheck}>Voice check</Button>
+      <Button variant="ghost" size="sm" onClick={() => setSettings(s => ({ ...s, voiceCheckSkipped: Date.now() }))}>Skip this week</Button>
+    </div>
+  );
+  const voiceCheckRow = (
+    <div className="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-text/[0.04]">
+      <p className="text-[13px] leading-relaxed text-text-muted"><span className="block text-[13.5px] font-semibold text-text">Weekly voice check</span>
+        {checks.length ? <>Last one {new Date(checks.at(-1)!.startTime).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}. Same text every time, so you compare like with like.</> : 'The same short text every week, so you compare like with like.'}</p>
+      <Button variant="secondary" size="sm" onClick={startVoiceCheck}>Start</Button>
+    </div>
+  );
+
   // What today's session will run
   const fmtLen = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const todayExercises = (
@@ -976,13 +1034,13 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   );
 
   const titleOf = (s: TrainingSession) =>
-      s.mode === 'simple' ? 'Free session' : s.routineName ?? settings.routines.find(r => r.id === s.routineUsed)?.name ?? 'Routine';
+      s.mode === 'check' ? 'Voice check' : s.mode === 'simple' ? 'Free session' : s.routineName ?? settings.routines.find(r => r.id === s.routineUsed)?.name ?? 'Routine';
 
   // The last sessions; a row opens it in Progress › Sessions. The card stretches only when there are enough to fill it.
   const pointById = new Map(trendPoints.map(p => [p.id, p]));
-  const todayRecent = sessions.length > 0 && (
-    <Card title="Recent sessions" className={sessions.length > 5 ? 'flex-1 flex flex-col' : ''} action={<Button variant="ghost" size="sm" onClick={() => navigate({ section: 'progress', sub: 'sessions' })}>All sessions</Button>}>
-      <RecentSessions onOpen={jumpToSession} rows={sessions.slice(0, 30).map(s => ({
+  const todayRecent = training.length > 0 && (
+    <Card title="Recent sessions" className={training.length > 5 ? 'flex-1 flex flex-col' : ''} action={<Button variant="ghost" size="sm" onClick={() => navigate({ section: 'progress', sub: 'sessions' })}>All sessions</Button>}>
+      <RecentSessions onOpen={jumpToSession} rows={training.slice(0, 30).map(s => ({
           id: s.id, title: titleOf(s), length: fmtLen(s.duration),
           date: new Date(s.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
           median: pointById.get(s.id)?.median ?? null, inRangePct: pointById.get(s.id)?.inRangePct ?? 0,
@@ -1009,6 +1067,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
           {todayStart}
           {strainNote}
           {recapNote}
+          {voiceCheckNote}
           <Card>
             <ThisWeek secondsByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
               onToggleRest={toggleRestDay} onTimeOff={markTimeOff} />
@@ -1024,10 +1083,11 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   );
 
   const lastSession = lastResult ? sessions.find(s => s.id === lastResult.sessionId) : undefined;
+  const firstRecorded = training.filter(x => x.recordingId && x.id !== lastSession?.id).at(-1); // sessions are newest first
   // The session before the one just finished, for "vs last time" on the summary
   const previousStats = useMemo(() => {
       if (!lastSession) return undefined;
-      const prev = sessions.filter(x => x.id !== lastSession.id && x.startTime < lastSession.startTime).sort((a, b) => b.startTime - a.startTime)[0];
+      const prev = training.filter(x => x.id !== lastSession.id && x.startTime < lastSession.startTime).sort((a, b) => b.startTime - a.startTime)[0];
       if (!prev) return undefined;
       const st = computePitchStats(prev.pitchData, prev.targetRange ?? settings.targetRange);
       return { median: st.median, inRangePct: st.inRangePct };
@@ -1036,7 +1096,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const summaryBadge = useMemo(() => {
       if (!lastSession) return undefined;
       const pct = (x: TrainingSession) => { const st = computePitchStats(x.pitchData, x.targetRange ?? settings.targetRange); return st.median === null ? -1 : st.inRangePct; };
-      const mine = pct(lastSession), before = sessions.filter(x => x.id !== lastSession.id);
+      const mine = pct(lastSession), before = training.filter(x => x.id !== lastSession.id);
       if (mine <= 0 || before.length === 0) return undefined;
       if (mine > Math.max(...before.map(pct))) return 'New personal best';
       const week = before.filter(x => x.startTime >= Date.now() - 7 * 86400000);
@@ -1054,7 +1114,21 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
         animate={{ opacity: 1, transition: { duration: 0.2, ease: EASE_OUT } }}
         exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }}
       >
-        {appState === AppState.PRE_FLIGHT && (
+        {sessionKind === 'check' && (appState === AppState.PRE_FLIGHT || appState === AppState.TRAINING) && (
+          <VoiceCheck
+            reading={appState === AppState.TRAINING}
+            text={checkText}
+            onTextChange={voiceCheckText => setSettings(s => ({ ...s, voiceCheckText }))}
+            hasEarlier={checks.length > 0}
+            recordingOn={settings.enableRecording}
+            dataRef={pitchDataRef}
+            onStart={startWorkout}
+            onDone={finishWorkout}
+            onRestart={() => discardVoiceCheck(AppState.PRE_FLIGHT)}
+            onCancel={() => setAppState(AppState.IDLE)}
+          />
+        )}
+        {sessionKind !== 'check' && appState === AppState.PRE_FLIGHT && (
           <MicCheck
             deviceId={settings.inputDeviceId}
             gain={settings.micGain}
@@ -1065,7 +1139,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
             onCancel={() => { audioService.close(); setAppState(AppState.IDLE); }}
           />
         )}
-        {appState === AppState.TRAINING && (
+        {sessionKind !== 'check' && appState === AppState.TRAINING && (
           <FocusSession
             kind={sessionKind}
             routine={sessionRoutine}
@@ -1074,13 +1148,22 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
             range={settings.targetRange}
             onRangeChange={setRange}
             onPauseChange={setPaused}
+            onExercise={markExercise}
             onEnd={finishWorkout}
             focus={settings.sessionFocus}
             onFocusChange={(sessionFocus) => setSettings(s => ({ ...s, sessionFocus }))}
             usualBrightness={usualBrightness}
           />
         )}
-        {appState === AppState.POST_SESSION && lastSession && lastResult && (
+        {appState === AppState.POST_SESSION && lastSession?.mode === 'check' && (() => {
+          const first = checksOf(sessions, lastSession.checkText).find(s => s.id !== lastSession.id);
+          return (
+            <VoiceCheckResult session={lastSession} range={lastSession.targetRange ?? settings.targetRange} recording={tempRecordingBlob}
+              first={first} onDone={closeSummary}
+              onCompare={first?.recordingId && lastSession.recordingId ? () => compareWithFirst(lastSession.id, first.id) : undefined} />
+          );
+        })()}
+        {appState === AppState.POST_SESSION && lastSession && lastSession.mode !== 'check' && lastResult && (
           <SessionSummary
             session={lastSession}
             range={lastSession.targetRange ?? settings.targetRange}
@@ -1092,14 +1175,14 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
             onDone={closeSummary}
             badge={summaryBadge}
             previous={previousStats}
-            onCompare={sessions.some(x => x.recordingId && x.id !== lastSession.id) && lastSession.recordingId ? () => navigate({ section: 'progress', sub: 'compare' }) : undefined}
+            onCompare={firstRecorded && lastSession.recordingId ? () => compareWithFirst(lastSession.id, firstRecorded.id) : undefined}
           />
         )}
         {appState === AppState.POST_SESSION && !lastResult && (
           <div className="h-full flex p-6"><div className="glass rounded-[32px] p-8 w-full max-w-[560px] m-auto">
-            <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Session not saved</h1>
+            <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">{sessionKind === 'check' ? 'Voice check' : 'Session'} not saved</h1>
             <p className={`mt-2 text-[14px] leading-relaxed max-w-[52ch] ${saveError ? 'text-danger' : 'text-text-muted'}`}>
-              {saveError ?? <>It lasted <span className="font-mono tabular-nums text-text">{activeSeconds()}</span> s, under {MIN_SAVED_SECONDS} seconds, so Resona treated it as an accidental start. It doesn’t count toward your streak or XP.</>}
+              {saveError ?? <>It lasted <span className="font-mono tabular-nums text-text">{activeSeconds()}</span> s, under {minSeconds} seconds, so {sessionKind === 'check' ? 'there’s little to compare. Save it anyway, or discard it and read the text again.' : 'Resona treated it as an accidental start. It doesn’t count toward your streak or XP.'}</>}
             </p>
             <div className="mt-8 flex gap-2">
               <Button variant="ghost" onClick={closeSummary}>Discard</Button>
@@ -1127,13 +1210,13 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   }));
 
   const openDay = (day: string) => {
-      const s = sessions.find(x => getLocalISODate(new Date(x.startTime)) === day);
+      const s = training.find(x => getLocalISODate(new Date(x.startTime)) === day);
       if (s) jumpToSession(s.id);
   };
 
   const recaps = useMemo(() => monthRecaps(
-      sessions.map(s => ({ startTime: s.startTime, median: computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange).median, brightness: medianBrightness(s.pitchData) })),
-      stats.history), [sessions, stats.history, settings.targetRange]);
+      training.map(s => ({ startTime: s.startTime, median: computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange).median, brightness: medianBrightness(s.pitchData) })),
+      stats.history), [training, stats.history, settings.targetRange]);
 
   const progressTab = PROGRESS_PAGES.some(p => p.id === route.sub) ? route.sub : 'overview';
   const progressTabs: Record<string, React.ReactNode> = {
@@ -1187,7 +1270,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     journey: <Journey recaps={recaps} sessions={sessions} title={titleOf} onOpenSession={jumpToSession}
       achievements={<Achievements unlockedIds={stats.unlockedAchievements} />} />,
 
-    compare: <div className="glass rounded-3xl p-5"><CompareRecordings sessions={sessions} range={settings.targetRange} title={titleOf} /></div>,
+    compare: <div className="glass rounded-3xl p-5"><CompareRecordings key={comparePair?.join() ?? checks.length} sessions={sessions} range={settings.targetRange} title={titleOf} initial={comparePair} voiceCheck={voiceCheckRow} /></div>,
     sessions: (
       <>
         <SessionList
@@ -1296,6 +1379,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
           keywords: 'start train routine', run: () => initiateSession('routine', r.id),
       })),
       { id: 'start-free', group: 'Start a session', label: 'Free session', keywords: 'start train stopwatch', run: () => initiateSession('free') },
+      { id: 'start-check', group: 'Start a session', label: 'Weekly voice check', keywords: 'start read text compare', run: startVoiceCheck },
       ...(trainedToday ? [] : [{
           id: 'rest-today', group: 'Today', label: stats.sickDays[todayKey] ? 'Unmark today as a rest day' : 'Mark today as a rest day',
           keywords: 'sick rest streak', run: () => toggleRestDay(todayKey),
@@ -1418,7 +1502,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       </div>
 
       <Modal isOpen={askClose} onClose={() => setAskClose(false)} title="End the session?">
-        <p className="text-[13.5px] text-text-muted">Resona is closing. What you’ve recorded so far is saved as a session.</p>
+        <p className="text-[13.5px] text-text-muted">Resona is closing. {sessionKind === 'check' ? 'This voice check isn’t finished, so it won’t be saved.' : 'What you’ve recorded so far is saved as a session.'}</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setAskClose(false)}>Keep training</Button>
           <Button onClick={endAndClose}>End and close</Button>

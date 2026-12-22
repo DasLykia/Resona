@@ -24,6 +24,7 @@ interface FocusSessionProps {
   range: PitchRange;
   onRangeChange: (r: PitchRange) => void;
   onPauseChange: (paused: boolean) => void;
+  onExercise: (index: number) => void; // the exercise on screen changed
   onEnd: () => void;
   focus: string;
   onFocusChange: (text: string) => void;
@@ -55,7 +56,7 @@ const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ 
   );
 };
 
-export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepVolume, dataRef, range, onRangeChange, onPauseChange, onEnd, focus, onFocusChange, usualBrightness }) => {
+export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepVolume, dataRef, range, onRangeChange, onPauseChange, onExercise, onEnd, focus, onFocusChange, usualBrightness }) => {
   const blocks = routine.blocks;
   const isRoutine = kind === 'routine' && blocks.length > 0;
   const [index, setIndex] = useState(0);
@@ -70,6 +71,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
   const prompts = (block?.prompts || []).filter(p => p.trim());
 
   useEffect(() => { onPauseChange(paused); }, [paused]);
+  useEffect(() => { if (isRoutine) onExercise(index); }, [index]);
   // Closed a moment after the session ends, so the final chime can ring out
   useEffect(() => () => { const c = beepCtx.current; if (c) window.setTimeout(() => c.close(), 2000); }, []);
 

@@ -10,6 +10,8 @@ import { exportName } from '../../services/wav';
 import { IconChevronRight } from '../icons';
 import { PitchTrace } from './PitchTrace';
 import { useWide } from '../useWide';
+import { ExerciseResults } from '../session/ExerciseResults';
+import { melodyLabel, sessionMelody } from '../../services/melody';
 
 const PAGE = 25;
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -207,6 +209,7 @@ const SessionDetail: React.FC<{
   const [playhead, setPlayhead] = useState<number | null>(null);
   const dirty = note !== (session.notes ?? '');
   const wide = useWide();
+  const melody = useMemo(() => sessionMelody(session), [session.pitchData]);
 
   return (
     <div className="space-y-5">
@@ -216,6 +219,13 @@ const SessionDetail: React.FC<{
       {session.recordingId && (
         <StoredRecording id={session.recordingId} fallbackLength={session.duration} onTime={t => setPlayhead(t * 1000)} />
       )}
+      {melody && (
+        <p className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 rounded-2xl bg-text/[0.04] text-[13.5px]">
+          <span className="font-medium">Speech melody</span>
+          <span><span className="font-semibold">{melodyLabel(melody.value)}</span> <span className="tabular-nums text-text-muted">{melody.value} semitones{melody.mixed && ', all exercises'}</span></span>
+        </p>
+      )}
+      <ExerciseResults session={session} range={range} />
       <div>
         <label htmlFor={`note-${session.id}`} className="block text-[13px] text-text-muted mb-1.5">Note</label>
         <textarea id={`note-${session.id}`} value={note} onChange={e => setNote(e.target.value)}

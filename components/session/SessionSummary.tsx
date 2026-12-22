@@ -6,6 +6,9 @@ import { RangeBand } from './RangeBand';
 import { Button } from '../Button';
 import { RecordingPlayer } from '../RecordingPlayer';
 import { CountUp } from '../Lively';
+import { ExerciseResults } from './ExerciseResults';
+import { exerciseResults } from '../../services/exerciseResults';
+import { melodyLabel, sessionMelody } from '../../services/melody';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
@@ -43,6 +46,8 @@ interface SessionSummaryProps {
 
 export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, recording, xpGained, levelUpTo, onStrain, onNote, onDone, badge, previous, onCompare }) => {
   const stats = useMemo(() => computePitchStats(session.pitchData, range), [session, range]);
+  const melody = useMemo(() => sessionMelody(session), [session.pitchData]);
+  const perExercise = useMemo(() => exerciseResults(session, range).length > 1, [session.pitchData, range]);
   const samples = useMemo(() => (session.pitchData || []).map(p => p.pitch).filter(p => p > 0), [session]);
   const [strain, setStrain] = useState<number | null>(session.healthLog?.strain ?? null);
   const [savedPulse, setSavedPulse] = useState(0);
@@ -58,7 +63,7 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
 
   return (
     <div className="h-full overflow-y-auto flex p-6 pt-12">
-      <div className="w-full max-w-[760px] m-auto glass rounded-[32px] p-8">
+      <div className={`w-full max-w-[760px] ${perExercise ? 'xl:max-w-[1180px]' : ''} m-auto glass rounded-[32px] p-8`}>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Session complete</h1>
           {badge && (
@@ -69,8 +74,11 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
           )}
         </div>
 
-        {/* The three numbers that matter, counting up, with time in range as a filling ring */}
-        <div className="mt-6 grid grid-cols-3 gap-3">
+        {/* With results per exercise, those sit beside everything else on wide windows */}
+        <div className={perExercise ? 'grid xl:grid-cols-[minmax(0,1fr)_23rem] gap-x-8 gap-y-8 items-start' : ''}>
+        <div className="min-w-0">
+        {/* The numbers that matter, counting up, with time in range as a filling ring */}
+        <div className="mt-6 grid grid-cols-2 gap-3">
           <div className="rounded-3xl bg-text/[0.05] p-4 flex items-center gap-4">
             <SummaryRing pct={stats.median === null ? 0 : stats.inRangePct} />
             <div>
@@ -91,11 +99,16 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
               <CountUp value={session.duration % 60} /><span className="text-[14px] font-medium text-text-muted"> s</span>
             </p>
           </div>
+          <div className="rounded-3xl bg-text/[0.05] p-4">
+            <p className="text-[12.5px] font-semibold text-text-muted">Speech melody</p>
+            <p className="mt-1 text-[26px] font-bold tracking-[-0.02em] leading-tight">{melody ? melodyLabel(melody.value) : '–'}</p>
+            <p className="text-[12px] text-text-muted">{!melody ? 'Not enough speech' : <><span className="tabular-nums">{melody.value}</span> semitones{melody.mixed && ', all exercises'}</>}</p>
+          </div>
         </div>
         {stats.median === null && <p className="mt-4 text-[14px] text-text-muted">Resona didn’t pick up any pitch this time. Check the microphone if that seems wrong.</p>}
 
         {stats.median !== null && (
-          <div className="mt-8">
+          <div className="mt-10">
             <RangeBand range={range} samples={samples} height={56} markers={[{ hz: stats.median, label: `${stats.median}`, current: true }]} />
           </div>
         )}
@@ -166,6 +179,9 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
             />
           </label>
         </section>
+        </div>
+        {perExercise && <div className="xl:mt-6"><ExerciseResults session={session} range={range} /></div>}
+        </div>
 
         <div className="mt-8 flex items-center justify-between">
           <span className="text-[13px] text-text-muted">
