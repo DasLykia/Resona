@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { TrendPoint } from '../components/progress/PitchTrend';
 import { strainFromEffort } from '../services/pitchStats';
 import { monthRecaps } from '../services/recap';
-import { medianBrightness } from '../services/resonance';
+import { medianResonance } from '../services/resonance';
 import { sessionPitch, sessionStrain } from '../services/sessions';
 import { calculateStreaks } from '../services/stats';
 import type { AppData } from './useAppData';
@@ -24,10 +24,10 @@ export const useVoiceStats = ({ sessions, training, stats, settings }: AppData) 
   );
 
   // The middle of the last ten sessions that measured resonance
-  const usualBrightness = useMemo(() => {
+  const usualResonance = useMemo(() => {
     const values = training
-      .map(s => medianBrightness(s.pitchData))
-      .filter(brightness => brightness !== null)
+      .map(s => medianResonance(s.pitchData))
+      .filter(resonance => resonance !== null)
       .slice(0, 10)
       .sort((a, b) => a - b);
     return values.length ? values[Math.floor(values.length / 2)] : null;
@@ -42,7 +42,7 @@ export const useVoiceStats = ({ sessions, training, stats, settings }: AppData) 
         median,
         inRangePct,
         strain: sessionStrain(s),
-        brightness: medianBrightness(s.pitchData),
+        resonance: medianResonance(s.pitchData),
       };
     });
     // Strain marks can outlive their session (Settings › Progress and data); they are found by its end time
@@ -66,7 +66,7 @@ export const useVoiceStats = ({ sessions, training, stats, settings }: AppData) 
         training.map(s => ({
           startTime: s.startTime,
           median: sessionPitch(s, targetRange).median,
-          brightness: medianBrightness(s.pitchData),
+          resonance: medianResonance(s.pitchData),
         })),
         stats.history,
       ),
@@ -78,5 +78,5 @@ export const useVoiceStats = ({ sessions, training, stats, settings }: AppData) 
     [stats.history, stats.sickDays, trainingDays],
   );
 
-  return { recent, usualBrightness, trend, recaps, longestStreak };
+  return { recent, usualResonance, trend, recaps, longestStreak };
 };

@@ -6,7 +6,8 @@ export interface PitchRange {
 export interface PitchDataPoint {
   time: number;
   pitch: number;
-  brightness?: number; // spectral centroid in Hz above the fundamental (resonance estimate); voiced samples only
+  resonance?: number; // average distance between formants in Hz, see services/resonance.ts; voiced samples only
+  brightness?: number; // the measure before `resonance`, only in older sessions and no longer used
 }
 
 export interface BreathPattern {

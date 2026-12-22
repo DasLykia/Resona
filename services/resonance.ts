@@ -1,31 +1,27 @@
 import type { PitchDataPoint, PitchRange } from '../types';
+import { formants } from './formants.ts';
 
-// Brightness: an estimate of resonance. It's the spectral centroid (the "centre of mass" of the sound's
-// energy) of the harmonics above the fundamental, up to 5 kHz. Starting above the fundamental keeps
-// pitch itself from dominating; brighter (more forward) resonance moves energy up and raises it.
-// It is an estimate, not a lab measure, and it still rises somewhat with pitch.
-export const spectralCentroid = (
-  db: ArrayLike<number>,
-  binHz: number,
-  f0: number,
-  maxHz = 5000,
-): number | null => {
-  const lo = Math.max(1, Math.ceil((f0 * 1.5) / binHz));
-  const hi = Math.min(db.length - 1, Math.floor(maxHz / binHz));
-  let weight = 0;
-  let sum = 0;
-  for (let i = lo; i <= hi; i++) {
-    const m = 10 ** (db[i] / 20); // dB → magnitude; -Infinity (silence) → 0
-    weight += m;
-    sum += m * i * binHz;
-  }
-  return weight > 0 ? Math.round(sum / weight) : null;
+// Resonance: the average distance between formants in Hz. A shorter, smaller throat and mouth space the formants
+// further apart, which sounds brighter: around 1000 Hz for a typical low voice, 1150 to 1250 Hz for a high one.
+//
+// It is read from the 3rd and 4th formant. The first two mostly tell vowels apart, so with them "ee" would always
+// look brighter than "oo". It does not depend on pitch and hardly on the microphone. An estimate, not a lab measure.
+const LOWEST = 800;
+const HIGHEST = 1500;
+
+export const measureResonance = (samples: ArrayLike<number>, sampleRate: number): number | null => {
+  const [, , third, fourth] = formants(samples, sampleRate);
+  if (!third || !fourth) return null;
+  // In an even tube they lie at 2.5 and 3.5 times the distance. This is the distance that fits both best.
+  const spacing = (2.5 * third + 3.5 * fourth) / (2.5 ** 2 + 3.5 ** 2);
+  return spacing >= LOWEST && spacing <= HIGHEST ? Math.round(spacing) : null;
 };
 
-// Median brightness of a session's voiced samples; null for sessions recorded before this existed
-export const medianBrightness = (points?: PitchDataPoint[]): number | null => {
+// Median resonance of a session. Null when it wasn't measured: sessions up to version 2026.12.22 have only
+// `brightness`, an older measure that depended on vowels and can't be compared with this one.
+export const medianResonance = (points?: PitchDataPoint[]): number | null => {
   const xs = (points ?? [])
-    .map(p => p.brightness)
+    .map(p => p.resonance)
     .filter((b): b is number => typeof b === 'number' && b > 0)
     .sort((a, b) => a - b);
   if (xs.length < 5) return null;
@@ -40,14 +36,15 @@ export const resonanceGoal = (range: PitchRange): ResonanceGoal => {
   return centre >= 180 ? 'brighter' : centre <= 140 ? 'darker' : 'neutral'; // fem ~210, masc ~120, androgynous ~165
 };
 
-// Position on the meter, 0..1, on a log scale from 500 Hz to 4 kHz
-export const BRIGHT_MIN = 500;
-export const BRIGHT_MAX = 4000;
-export const brightnessPos = (hz: number) =>
+// Position on the meter, 0..1, on a log scale
+export const RESONANCE_MIN = 850;
+export const RESONANCE_MAX = 1400;
+export const resonancePos = (hz: number) =>
   Math.max(
     0,
     Math.min(
       1,
-      (Math.log(hz) - Math.log(BRIGHT_MIN)) / (Math.log(BRIGHT_MAX) - Math.log(BRIGHT_MIN)),
+      (Math.log(hz) - Math.log(RESONANCE_MIN)) /
+        (Math.log(RESONANCE_MAX) - Math.log(RESONANCE_MIN)),
     ),
   );

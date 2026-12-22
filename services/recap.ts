@@ -4,7 +4,7 @@ import { monthKey } from './dates.ts';
 export interface RecapSession {
   startTime: number;
   median: number | null;
-  brightness?: number | null;
+  resonance?: number | null;
 }
 export interface MonthRecap {
   month: string; // "2026-10"
@@ -13,8 +13,8 @@ export interface MonthRecap {
   daysTrained: number;
   startMedian: number | null; // median of the month's first few sessions' medians
   endMedian: number | null; // ...and of its last few
-  startBrightness: number | null; // same for the resonance estimate
-  endBrightness: number | null;
+  startResonance: number | null; // same for the resonance estimate
+  endResonance: number | null;
   medians: number[]; // every session's median in order, for the month's little chart
 }
 
@@ -50,7 +50,7 @@ export const monthRecaps = (
         return n ? [mid(v.slice(0, n)), mid(v.slice(-n))] : [null, null];
       };
       const [startMedian, endMedian] = ends(inMonth.map(s => s.median));
-      const [startBrightness, endBrightness] = ends(inMonth.map(s => s.brightness));
+      const [startResonance, endResonance] = ends(inMonth.map(s => s.resonance));
       return {
         month,
         minutes: Math.round(days.reduce((a, [, v]) => a + v, 0) / 60),
@@ -58,8 +58,8 @@ export const monthRecaps = (
         daysTrained: days.length,
         startMedian,
         endMedian,
-        startBrightness,
-        endBrightness,
+        startResonance,
+        endResonance,
         medians: inMonth.flatMap(s => (s.median === null ? [] : [s.median])),
       };
     });

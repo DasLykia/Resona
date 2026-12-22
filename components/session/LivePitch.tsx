@@ -1,12 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { PitchDataPoint, PitchRange } from '../../types';
 import { gridLines } from '../progress/PitchTrace';
-import { rangeCenter } from '../../services/pitchStats';
+import { MAX_VOICE_HZ, MIN_VOICE_HZ, rangeCenter } from '../../services/pitchStats';
 
 const WINDOW_MS = 20000;
-// Outside this it's a detection error, not a voice
-const HZ_MIN = 60;
-const HZ_MAX = 600;
 
 type Status = 'listening' | 'in' | 'below' | 'above';
 
@@ -87,7 +84,7 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       let highest = r.high * 1.3;
       for (let k = data.length - 1; k >= 0 && data[k].time >= tStart; k--) {
         const hz = data[k].pitch;
-        if (hz >= HZ_MIN && hz <= HZ_MAX) {
+        if (hz >= MIN_VOICE_HZ && hz <= MAX_VOICE_HZ) {
           lowest = Math.min(lowest, hz / 1.08);
           highest = Math.max(highest, hz * 1.08);
         }
@@ -143,7 +140,7 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       let prev: PitchDataPoint | null = null;
       for (; i < data.length; i++) {
         const pt = data[i];
-        if (pt.pitch < HZ_MIN || pt.pitch > HZ_MAX) {
+        if (pt.pitch < MIN_VOICE_HZ || pt.pitch > MAX_VOICE_HZ) {
           prev = null;
           continue;
         }
@@ -184,7 +181,7 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
 
       // head dot on the newest voiced sample
       const last = data[data.length - 1];
-      if (last && last.pitch >= HZ_MIN && last.pitch <= HZ_MAX) {
+      if (last && last.pitch >= MIN_VOICE_HZ && last.pitch <= MAX_VOICE_HZ) {
         const inBand = last.pitch >= r.low && last.pitch <= r.high;
         ctx.fillStyle = inBand ? colors.primary : colors.muted;
         ctx.beginPath();

@@ -1,5 +1,9 @@
 import { PitchDetector } from 'pitchy';
-import { spectralCentroid } from './resonance';
+import { MAX_VOICE_HZ, MIN_VOICE_HZ } from './pitchStats';
+import { measureResonance } from './resonance';
+
+// How much sound one reading looks at. Shorter follows quick slides better, longer is needed for low voices.
+const READING_SECONDS = 0.04;
 
 export class AudioService {
   private audioContext: AudioContext | null = null;
@@ -13,7 +17,6 @@ export class AudioService {
   // Pitchy specific properties
   private pitchDetector: PitchDetector<Float32Array> | null = null;
   private inputBuffer: Float32Array | null = null;
-  private freqBuffer: Float32Array | null = null;
 
   async initialize(deviceId?: string): Promise<void> {
     // Force close previous context to ensure clean state for device switch
@@ -41,16 +44,15 @@ export class AudioService {
       this.gainNode = this.audioContext.createGain();
       this.analyserNode = this.audioContext.createAnalyser();
 
-      this.analyserNode.fftSize = 4096;
-      // Smoothing for visualizer
-      this.analyserNode.smoothingTimeConstant = 0.8;
+      // Has to be a power of two: 2048 samples at the usual 44.1 and 48 kHz, more on faster sound cards
+      const samples = this.audioContext.sampleRate * READING_SECONDS;
+      this.analyserNode.fftSize = 2 ** Math.ceil(Math.log2(samples));
 
       this.sourceNode.connect(this.gainNode);
       this.gainNode.connect(this.analyserNode);
 
       // Initialize Pitchy Detector
       this.inputBuffer = new Float32Array(this.analyserNode.fftSize);
-      this.freqBuffer = new Float32Array(this.analyserNode.frequencyBinCount);
       this.pitchDetector = PitchDetector.forFloat32Array(this.analyserNode.fftSize);
 
       // Always try to resume context immediately after user interaction led here
@@ -112,21 +114,16 @@ export class AudioService {
     // Clarity Filter
     if (clarity < 0.6) return -1;
 
-    // Sanity Check
-    if (pitch < 50 || pitch > 3000) return -1;
+    // Whistles, beeps and rumble aren't a voice
+    if (pitch < MIN_VOICE_HZ || pitch > MAX_VOICE_HZ) return -1;
 
     return pitch;
   }
 
-  // Resonance estimate for the current frame; call only with a detected pitch
-  getBrightness(f0: number): number | null {
-    if (!this.analyserNode || !this.audioContext || !this.freqBuffer) return null;
-    this.analyserNode.getFloatFrequencyData(this.freqBuffer);
-    return spectralCentroid(
-      this.freqBuffer,
-      this.audioContext.sampleRate / this.analyserNode.fftSize,
-      f0,
-    );
+  // Resonance of the sound getPitch just looked at; call it only when that found a pitch
+  getResonance(): number | null {
+    if (!this.audioContext || !this.inputBuffer) return null;
+    return measureResonance(this.inputBuffer, this.audioContext.sampleRate);
   }
 
   startRecording() {
@@ -197,7 +194,6 @@ export class AudioService {
     this.mediaRecorder = null;
     this.pitchDetector = null;
     this.inputBuffer = null;
-    this.freqBuffer = null;
   }
 
   static async getDevices(): Promise<MediaDeviceInfo[]> {

@@ -303,7 +303,7 @@ const App: React.FC<AppProps> = ({ initialSessions, loadFailed }) => {
                 <SessionLayer
                   session={session}
                   data={data}
-                  usualBrightness={voice.usualBrightness}
+                  usualResonance={voice.usualResonance}
                   onCompare={compare}
                 />
               </motion.div>

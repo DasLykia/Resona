@@ -17,7 +17,7 @@ import { VoiceCheck, VoiceCheckResult } from './VoiceCheck';
 interface SessionLayerProps {
   session: TrainingSessionControls;
   data: AppData;
-  usualBrightness: number | null;
+  usualResonance: number | null;
   onCompare: (id: string, earlierId: string) => void; // opens Then and now with these two
 }
 
@@ -76,7 +76,7 @@ const VoiceCheckScreen: React.FC<SessionLayerProps> = ({ session, data }) => {
   );
 };
 
-const TrainingScreen: React.FC<SessionLayerProps> = ({ session, data, usualBrightness }) => {
+const TrainingScreen: React.FC<SessionLayerProps> = ({ session, data, usualResonance }) => {
   const { settings, setSettings, updateSettings } = data;
   if (session.state === AppState.PRE_FLIGHT) {
     return (
@@ -109,7 +109,7 @@ const TrainingScreen: React.FC<SessionLayerProps> = ({ session, data, usualBrigh
       onEnd={session.finish}
       focus={settings.sessionFocus}
       onFocusChange={sessionFocus => updateSettings({ sessionFocus })}
-      usualBrightness={usualBrightness}
+      usualResonance={usualResonance}
     />
   );
 };

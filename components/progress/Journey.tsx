@@ -54,8 +54,8 @@ export const Journey: React.FC<{
           const pitchChange =
             r.startMedian !== null && r.endMedian !== null ? r.endMedian - r.startMedian : null;
           // Small changes in the estimate are noise; only call a direction past ~3%
-          const brightnessChange =
-            r.startBrightness && r.endBrightness ? r.endBrightness / r.startBrightness - 1 : null;
+          const resonanceChange =
+            r.startResonance && r.endResonance ? r.endResonance / r.startResonance - 1 : null;
           return (
             <section key={r.month} className="glass rounded-3xl p-6">
               <div className="flex items-start justify-between gap-6">
@@ -79,11 +79,11 @@ export const Journey: React.FC<{
                       {Math.abs(pitchChange)} Hz
                     </Fact>
                   )}
-                  {brightnessChange !== null && (
+                  {resonanceChange !== null && (
                     <Fact label="resonance">
-                      {Math.abs(brightnessChange) < 0.03
+                      {Math.abs(resonanceChange) < 0.02
                         ? 'Steady'
-                        : brightnessChange > 0
+                        : resonanceChange > 0
                           ? 'Brighter'
                           : 'Darker'}
                     </Fact>

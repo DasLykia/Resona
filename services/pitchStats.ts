@@ -7,6 +7,10 @@ export interface PitchStats {
   median: number | null; // Hz, null when nothing was voiced
 }
 
+// Outside this it's noise or a detection error, not a voice
+export const MIN_VOICE_HZ = 50;
+export const MAX_VOICE_HZ = 600;
+
 const SAMPLE_SECONDS = 0.05; // App samples pitch every 50ms
 
 export const computePitchStats = (

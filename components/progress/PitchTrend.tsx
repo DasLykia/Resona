@@ -13,12 +13,12 @@ export interface TrendPoint {
   median: number | null;
   inRangePct: number;
   strain: number | null; // 1..5
-  brightness?: number | null; // median resonance estimate, Hz; null before it was measured
+  resonance?: number | null; // median resonance estimate, Hz; null before it was measured
   kept?: boolean; // session deleted; only its strain survives (Persist Analytics)
 }
 
 const RANGE_HEIGHT = 44;
-const BRIGHTNESS_HEIGHT = 36;
+const RESONANCE_HEIGHT = 36;
 const STRAIN_HEIGHT = 18;
 const GAP = 14;
 
@@ -77,18 +77,18 @@ export const PitchTrend: React.FC<{
     8 +
     (pitchHeight - 16) *
       (1 - (Math.log(hz) - Math.log(lowest)) / (Math.log(highest) - Math.log(lowest)));
-  // Brightness row only once some session measured it; its own scale (min..max of your sessions)
-  const brightnesses = points.map(p => p.brightness).filter((b): b is number => !!b);
-  const hasBrightness = brightnesses.length > 0;
-  const darkest = Math.min(...brightnesses) * 0.97;
-  const brightest = Math.max(...brightnesses) * 1.03;
+  // Resonance row only once some session measured it; its own scale (min..max of your sessions)
+  const resonances = points.map(p => p.resonance).filter((b): b is number => !!b);
+  const hasResonance = resonances.length > 0;
+  const darkest = Math.min(...resonances) * 0.97;
+  const brightest = Math.max(...resonances) * 1.03;
   const rangeTop = pitchHeight + GAP;
-  const brightnessTop = rangeTop + RANGE_HEIGHT + GAP;
-  const strainTop = hasBrightness ? brightnessTop + BRIGHTNESS_HEIGHT + GAP : brightnessTop;
+  const resonanceTop = rangeTop + RANGE_HEIGHT + GAP;
+  const strainTop = hasResonance ? resonanceTop + RESONANCE_HEIGHT + GAP : resonanceTop;
   const bottom = compact ? pitchHeight : strainTop + STRAIN_HEIGHT;
   const total = bottom + 22;
-  const brightnessY = (hz: number) =>
-    brightnessTop + 4 + (BRIGHTNESS_HEIGHT - 8) * (1 - (hz - darkest) / (brightest - darkest || 1));
+  const resonanceY = (hz: number) =>
+    resonanceTop + 4 + (RESONANCE_HEIGHT - 8) * (1 - (hz - darkest) / (brightest - darkest || 1));
   const barWidth = Math.max(2, Math.min(14, step * 0.6));
 
   // Line through sessions that had pitch, in order
@@ -238,31 +238,31 @@ export const PitchTrend: React.FC<{
                   ),
               )}
 
-              {/* brightness: higher dot = brighter resonance */}
-              {hasBrightness && (
+              {/* resonance: higher dot = brighter resonance */}
+              {hasResonance && (
                 <>
                   <text
                     x={padLeft - 10}
-                    y={brightnessTop + BRIGHTNESS_HEIGHT / 2}
+                    y={resonanceTop + RESONANCE_HEIGHT / 2}
                     textAnchor="end"
                     dominantBaseline="middle"
                     className="fill-text-muted text-[12px]"
                   >
-                    Brightness
+                    Resonance
                   </text>
                   <line
                     x1={padLeft}
                     x2={padLeft + plotWidth}
-                    y1={brightnessTop + BRIGHTNESS_HEIGHT + 0.5}
-                    y2={brightnessTop + BRIGHTNESS_HEIGHT + 0.5}
+                    y1={resonanceTop + RESONANCE_HEIGHT + 0.5}
+                    y2={resonanceTop + RESONANCE_HEIGHT + 0.5}
                     className="stroke-border"
                   />
                   {points.map((p, i) =>
-                    p.brightness ? (
+                    p.resonance ? (
                       <circle
                         key={p.id}
                         cx={columnX(i)}
-                        cy={brightnessY(p.brightness)}
+                        cy={resonanceY(p.resonance)}
                         r={hover === i ? 4 : 3}
                         className={hover === i ? 'fill-text' : 'fill-text/55'}
                       />
@@ -372,10 +372,10 @@ export const PitchTrend: React.FC<{
                   'No pitch picked up'
                 )}
               </div>
-              {hovered.brightness ? (
+              {hovered.resonance ? (
                 <div className="text-text-muted">
-                  Brightness{' '}
-                  <span className="font-mono tabular-nums text-text">{hovered.brightness}</span> Hz
+                  Resonance{' '}
+                  <span className="font-mono tabular-nums text-text">{hovered.resonance}</span> Hz
                 </div>
               ) : null}
               {hovered.strain !== null && (

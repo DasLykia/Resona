@@ -361,6 +361,8 @@ ipcMain.on('app:set-background', (event, c) => {
 
 ipcMain.on('app:set-busy', (event, value) => {
   busy = value === true;
+  // Windows slows down a window that another one covers, and the pitch would get gaps
+  event.sender.setBackgroundThrottling(!busy);
 });
 ipcMain.on('app:close-now', () => {
   busy = false;

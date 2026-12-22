@@ -4,7 +4,7 @@ import type { PitchDataPoint, PitchRange, Routine } from '../../types';
 import { Button } from '../Button';
 import { LivePitch } from './LivePitch';
 import { RangeEditor } from './RangeEditor';
-import { BrightnessMeter } from './BrightnessMeter';
+import { ResonanceMeter } from './ResonanceMeter';
 import { BreathGuide } from './BreathGuide';
 import { breathPattern } from '../../services/breath';
 import { ExerciseBadge, exerciseColor, guessKind } from '../Badges';
@@ -39,7 +39,7 @@ interface FocusSessionProps {
   onEnd: () => void;
   focus: string;
   onFocusChange: (text: string) => void;
-  usualBrightness: number | null; // median of recent sessions, for the meter's reference line
+  usualResonance: number | null; // median of recent sessions, for the meter's reference line
 }
 
 export const FocusSession: React.FC<FocusSessionProps> = ({
@@ -55,7 +55,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({
   onEnd,
   focus,
   onFocusChange,
-  usualBrightness,
+  usualResonance,
 }) => {
   const blocks = routine.blocks;
   const isRoutine = kind === 'routine' && blocks.length > 0;
@@ -279,10 +279,10 @@ export const FocusSession: React.FC<FocusSessionProps> = ({
           ) : (
             <>
               <div className="shrink-0">
-                <BrightnessMeter
+                <ResonanceMeter
                   dataRef={dataRef}
                   goal={resonanceGoal(range)}
-                  usual={usualBrightness}
+                  usual={usualResonance}
                 />
               </div>
               <div className="flex-1 min-h-[200px]">

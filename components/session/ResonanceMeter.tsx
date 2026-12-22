@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { PitchDataPoint } from '../../types';
-import { brightnessPos, ResonanceGoal } from '../../services/resonance';
+import { resonancePos, ResonanceGoal } from '../../services/resonance';
 
-const WINDOW = 16; // last 16 samples ≈ 0.8 s at 50 ms
+// In samples of 50 ms. The dot shows the middle of two seconds, so a single vowel doesn't move it much
+const WINDOW = 40;
+const SPEAKING_WINDOW = 16;
+const NOTICEABLE = 0.03; // smaller differences from your usual are within the measure's own wobble
 
 // Darker ↔ brighter, live. Reads the sample ref every frame and moves the dot directly (no React render per frame).
-// The goal end is emphasised; the hairline marks your usual brightness from recent sessions.
-export const BrightnessMeter: React.FC<{
+// The goal end is emphasised; the hairline marks your usual resonance from recent sessions.
+export const ResonanceMeter: React.FC<{
   dataRef: React.MutableRefObject<PitchDataPoint[]>;
   goal: ResonanceGoal;
   usual: number | null;
@@ -19,16 +22,17 @@ export const BrightnessMeter: React.FC<{
     let raf = 0;
     let lastWord = 0;
     const tick = () => {
-      const recent = dataRef.current
-        .slice(-WINDOW)
-        .map(p => p.brightness)
-        .filter((b): b is number => !!b);
+      const recent = dataRef.current.slice(-WINDOW);
+      const speaking = recent.slice(-SPEAKING_WINDOW).filter(p => p.pitch > 0).length >= 4;
+      const readings = recent
+        .map(p => p.resonance)
+        .filter((r): r is number => !!r)
+        .sort((a, b) => a - b);
       const el = dot.current;
       if (el) {
-        if (recent.length >= 4) {
-          // Geometric mean: the scale is logarithmic
-          const hz = Math.exp(recent.reduce((a, b) => a + Math.log(b), 0) / recent.length);
-          el.style.left = `${brightnessPos(hz) * 100}%`;
+        if (speaking && readings.length >= 4) {
+          const hz = readings[Math.floor(readings.length / 2)];
+          el.style.left = `${resonancePos(hz) * 100}%`;
           el.style.opacity = '1';
           if (performance.now() - lastWord > 400) {
             lastWord = performance.now();
@@ -36,9 +40,9 @@ export const BrightnessMeter: React.FC<{
             setWord(
               !usual
                 ? 'Measuring'
-                : ratio > 1.06
+                : ratio > 1 + NOTICEABLE
                   ? 'Brighter than usual'
-                  : ratio < 0.94
+                  : ratio < 1 - NOTICEABLE
                     ? 'Darker than usual'
                     : 'About your usual',
             );
@@ -80,7 +84,7 @@ export const BrightnessMeter: React.FC<{
         {usual && (
           <div
             className="absolute top-0.5 bottom-0.5 w-[3px] -ml-px rounded-full bg-text/45"
-            style={{ left: `${brightnessPos(usual) * 100}%` }}
+            style={{ left: `${resonancePos(usual) * 100}%` }}
           />
         )}
         <div

@@ -121,8 +121,8 @@ export const useTrainingSession = (data: AppData, setStatus: (status: string) =>
     if (paused.current) return;
     const pitch = audioService.getPitch();
     const time = activeTime(Date.now());
-    const brightness = pitch > 0 ? audioService.getBrightness(pitch) : null;
-    pitchData.current.push(brightness ? { time, pitch, brightness } : { time, pitch });
+    const resonance = pitch > 0 ? audioService.getResonance() : null;
+    pitchData.current.push(resonance ? { time, pitch, resonance } : { time, pitch });
   };
 
   const stopPitchTimer = () => {
