@@ -6,6 +6,7 @@
   "main": "electron/main.js",
   "description": "Voice training and pitch tracking desktop app",
   "author": "Lykia",
+  "license": "MIT",
   "repository": "https://github.com/DasLykia/Resona",
   "scripts": {
     "dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron .\"",

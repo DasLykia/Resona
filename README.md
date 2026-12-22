@@ -142,3 +142,7 @@ node --experimental-strip-types services/routines.selftest.ts
 ## Feedback
 
 Found a bug or have an idea? [Open an issue](https://github.com/DasLykia/Resona/issues).
+
+## License
+
+Resona is open source under the [MIT License](LICENSE). The Geist font in `assets/fonts` has its own license, the [SIL Open Font License](assets/fonts/OFL-Geist.txt).
