@@ -98,9 +98,9 @@ export const Setup: React.FC<SetupProps> = ({ isUpdate, currentRange, trainingDa
   ];
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto flex">
       {step < 2 ? (
-        <div className="max-w-[640px] mx-auto my-[8vh] glass rounded-[32px] p-8">
+        <div className="w-full max-w-[640px] m-auto glass rounded-[32px] p-8">
           <div className="relative">
             <AnimatePresence mode="popLayout" initial={false} custom={dir}>
               <motion.div key={step}
@@ -123,7 +123,7 @@ export const Setup: React.FC<SetupProps> = ({ isUpdate, currentRange, trainingDa
           </div>
         </div>
       ) : (
-        <div>
+        <div className="w-full">
           <MicCheck deviceId={deviceId} gain={gain} setGain={setGain} skipNextTime={false} setSkipNextTime={() => {}}
             showSkip={false} requireMic={false} readyLabel="Finish setup" cancelLabel="Back" onReady={finish} onCancel={() => go(1)} />
         </div>

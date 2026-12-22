@@ -23,7 +23,7 @@ export const Switch: React.FC<SwitchProps> = ({ checked, onChange, label, tone =
       ${checked ? (tone === 'danger' ? 'bg-danger border-danger' : 'bg-primary border-primary') : 'bg-text/[0.06] border-text/30 hover:bg-text/[0.1]'}`}
   >
     <motion.span
-      className={`absolute top-1/2 -mt-[9px] left-[2px] h-[18px] w-[18px] rounded-full shadow-[0_1px_2px_oklch(0_0_0/0.25)] ${checked ? 'bg-on-primary' : 'bg-solid'}`}
+      className={`absolute top-1/2 -mt-[9px] left-[2px] h-[18px] w-[18px] rounded-full shadow-[0_1px_2px_oklch(0_0_0/0.25)] ${checked ? 'bg-on-primary' : 'bg-text/70'}`}
       initial={false}
       animate={{ x: checked ? 20 : 0, scaleX: [1, 1.12, 1] }}
       transition={{ x: { duration: 0.2, ease: EASE_IN_OUT }, scaleX: { duration: 0.2, ease: EASE_IN_OUT } }}

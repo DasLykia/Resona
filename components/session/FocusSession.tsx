@@ -5,16 +5,15 @@ import { Button } from '../Button';
 import { LivePitch } from './LivePitch';
 import { RangeEditor } from './RangeEditor';
 import { BrightnessMeter } from './BrightnessMeter';
-import { ExerciseBadge } from '../Badges';
+import { ExerciseBadge, exerciseColor } from '../Badges';
 import { resonanceGoal } from '../../services/resonance';
 import { IconChevronLeft, IconChevronRight, IconNext, IconPause, IconPlay, IconPrev } from '../icons';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const OPEN_BLOCK_WEIGHT = 120; // open-ended blocks count as 2 min in the progress hairline
 
-// Mono digits, but the colon gives back most of its full character cell
 const Clock: React.FC<{ seconds: number }> = ({ seconds }) => (
-  <>{Math.floor(seconds / 60)}<span className="-mx-[0.18em]">:</span>{String(seconds % 60).padStart(2, '0')}</>
+  <>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</>
 );
 
 interface FocusSessionProps {
@@ -49,7 +48,7 @@ const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ 
   }
   return (
     <button onClick={() => { setDraft(text); setEditing(true); }} title="Edit your focus"
-      className="inline-flex items-baseline gap-2 max-w-[80ch] text-left text-[13px] rounded-2xl px-3.5 py-2 bg-text/[0.06] hover:bg-text/[0.09] transition-colors">
+      className="inline-flex items-baseline gap-2 max-w-[80ch] 2xl:max-w-[150ch] text-left text-[13px] rounded-2xl px-3.5 py-2 bg-text/[0.06] hover:bg-text/[0.09] transition-colors">
       <span className="shrink-0 font-semibold text-primary">Focus</span>
       <span className="text-text-muted line-clamp-1">{text || 'Add something to keep in mind while you train'}</span>
     </button>
@@ -156,7 +155,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
         <div className="flex gap-1.5 px-8 pt-11" aria-hidden="true">
           {blocks.map((b, i) => (
             <div key={b.id} className="h-1.5 rounded-full bg-text/10 overflow-hidden" style={{ flexGrow: weights[i], flexBasis: 0 }}>
-              <div className="h-full bg-primary transition-[width] duration-1000 ease-linear" style={{ width: `${blockDone(i) * 100}%` }} />
+              <div className="h-full rounded-full transition-[width] duration-1000 ease-linear" style={{ width: `${blockDone(i) * 100}%`, background: exerciseColor(b) }} />
             </div>
           ))}
         </div>
@@ -173,18 +172,18 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: EASE_OUT } }}
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.19, ease: EASE_OUT } }}
               >
-                <h1 className="flex items-center gap-3 text-[34px] font-bold tracking-[-0.03em] leading-[1.1]">
+                <h1 className="flex items-center gap-3 text-[34px] 2xl:text-[44px] font-bold tracking-[-0.03em] leading-[1.1]">
                   {isRoutine && block && <ExerciseBadge title={block.title} icon={block.icon} />}
                   {block?.title ?? 'Free session'}
                 </h1>
-                <p className="mt-2.5 text-[15px] leading-relaxed text-text-muted max-w-[62ch]">
+                <p className="mt-2.5 text-[17px] 2xl:text-[21px] leading-relaxed text-text/80 max-w-[70ch]">
                   {block?.description || (isRoutine ? '' : 'Train however you like. Pitch and recording run until you end the session.')}
                 </p>
               </motion.div>
             </AnimatePresence>
             <div className="mt-4"><FocusNote text={focus} onChange={onFocusChange} /></div>
           </div>
-          <div className={`relative shrink-0 w-44 h-44 grid place-items-center transition-opacity duration-200 ${paused ? 'opacity-50' : ''}`}>
+          <div className={`relative shrink-0 w-40 h-40 2xl:w-52 2xl:h-52 grid place-items-center transition-opacity duration-200 ${paused ? 'opacity-50' : ''}`}>
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
               <circle cx="50" cy="50" r="45" fill="none" strokeWidth="6" className="stroke-text/10" />
               {isRoutine && !isOpen && (
@@ -193,10 +192,10 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
               )}
             </svg>
             <div className="relative text-center">
-              <div className="font-mono tabular-nums text-[40px] font-semibold leading-none tracking-[-0.03em]">
+              <div className="font-mono tabular-nums text-[40px] 2xl:text-[52px] font-bold leading-none tracking-[-0.03em]">
                 <Clock seconds={isOpen ? elapsed : timeLeft} />
               </div>
-              <div className="mt-1.5 text-[12px] font-medium text-text-muted h-4">
+              <div className="mt-1.5 text-[13px] font-medium text-text-muted h-4">
                 {paused ? 'Paused' : isRoutine && isOpen ? 'Open-ended' : isRoutine ? 'left' : 'elapsed'}
               </div>
             </div>
@@ -212,7 +211,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.p
                 key={promptIndex}
-                className="text-[20px] font-medium text-text"
+                className="text-[24px] 2xl:text-[30px] font-semibold text-text"
                 initial={{ opacity: 0, filter: 'blur(4px)' }}
                 animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.2 } }}
                 exit={{ opacity: 0, filter: 'blur(4px)', transition: { duration: 0.16 } }}

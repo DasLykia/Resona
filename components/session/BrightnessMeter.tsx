@@ -39,11 +39,11 @@ export const BrightnessMeter: React.FC<{ dataRef: React.MutableRefObject<PitchDa
   }, [dataRef, usual]);
 
   const end = (side: ResonanceGoal, label: string) =>
-    <span className={`text-[12.5px] shrink-0 ${goal === side ? 'text-text font-medium' : 'text-text-muted'}`}>{label}</span>;
+    <span className={`text-[13px] shrink-0 ${goal === side ? 'text-text font-medium' : 'text-text-muted'}`}>{label}</span>;
 
   return (
     <div className="flex items-center gap-4">
-      <span className="text-[13px] font-semibold w-24 shrink-0">Resonance</span>
+      <span className="w-52 shrink-0 text-[14px]"><span className="font-semibold">Resonance</span> <span role="status" aria-live="polite" className="ml-1.5 text-text-muted">{word}</span></span>
       {end('darker', 'Darker')}
       {/* Same thick rounded track as the sliders; the tick is your usual, the dot is now */}
       <div className="relative flex-1 h-6" aria-hidden="true">
@@ -52,7 +52,6 @@ export const BrightnessMeter: React.FC<{ dataRef: React.MutableRefObject<PitchDa
         <div ref={dot} className="absolute top-1/2 -mt-2.5 -ml-2.5 w-5 h-5 rounded-full bg-primary ring-4 ring-primary/25 opacity-30 transition-[left,opacity] duration-150 ease-out" style={{ left: '50%' }} />
       </div>
       {end('brighter', 'Brighter')}
-      <span role="status" aria-live="polite" className="w-40 shrink-0 text-[13px] font-medium">{word}</span>
     </div>
   );
 };

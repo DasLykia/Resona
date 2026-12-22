@@ -8,7 +8,7 @@ import { Button } from './components/Button';
 import { Modal } from './components/Modal';
 import { Card } from './components/Card';
 import { CountUp, Sparkline, MiniBars, WeekRing } from './components/Lively';
-import { ExerciseBadge } from './components/Badges';
+import { ExerciseBadge, RoutineBar } from './components/Badges';
 import type { BackgroundConfig } from './electron';
 import { Segmented } from './components/Segmented';
 import { Sidebar, Route, PROGRESS_PAGES, SETTINGS_PAGES } from './components/shell/Sidebar';
@@ -34,6 +34,7 @@ import { exportName } from './services/wav';
 import { RoutinePage, RoutinePicker, NewRoutineMenu, RoutineList, WeekPlanEditor } from './components/routines/RoutinesView';
 import { RoutineNameTitle } from './components/routines/RoutineEditor';
 import { ThisWeek } from './components/today/ThisWeek';
+import { RecentSessions } from './components/today/RecentSessions';
 import { useWide } from './components/useWide';
 import { PageHint } from './components/PageHint';
 import { Setup, SetupResult } from './components/onboarding/Setup';
@@ -813,6 +814,18 @@ const App: React.FC = () => {
   const dismissHint = (k: string) => setSettings(s => ({ ...s, dismissedHints: [...(s.dismissedHints || []), k] }));
   const hint = (k: string, text: string) => ({ show: showHint(k), onDismiss: () => dismissHint(k), text });
 
+  const trendPoints: TrendPoint[] = useMemo(() => {
+      const live: TrendPoint[] = sessions.map(s => {
+          const st = computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange);
+          return { id: s.id, date: s.startTime, median: st.median, inRangePct: st.inRangePct, strain: sessionStrain(s), brightness: medianBrightness(s.pitchData) };
+      });
+      // "Persist Analytics": strain from deleted sessions lives on in stats.healthTrends (keyed by end time)
+      const ends = new Set(sessions.map(s => s.endTime));
+      const kept: TrendPoint[] = (stats.healthTrends || []).filter(t => !ends.has(t.date))
+          .map(t => ({ id: `kept-${t.date}`, date: t.date, median: null, inRangePct: 0, strain: strainFromEffort(t.effort), kept: true }));
+      return [...live, ...kept].sort((a, b) => a.date - b.date);
+  }, [sessions, stats.healthTrends, settings.targetRange]);
+
   // Rest today: nothing planned, or the day is marked as time off
   const markedOffToday = !!stats.sickDays[getLocalISODate()];
   // A day without a routine in the week plan is a rest day, whatever was picked or started earlier today.
@@ -830,14 +843,25 @@ const App: React.FC = () => {
   const monthPrefix = getLocalISODate().slice(0, 7);
   const monthDays = Object.keys(stats.history).filter(k => k.startsWith(monthPrefix) && stats.history[k] > 0).length;
   const monthMinutes = Math.round(Object.keys(stats.history).filter(k => k.startsWith(monthPrefix)).reduce((a, k) => a + stats.history[k], 0) / 60);
-  const weekRing = <div className="hidden lg:block shrink-0"><WeekRing trained={weekTrained} planned={weekPlanned} minutes={weekMinutes} streak={stats.currentStreak} /></div>;
+  const weekRing = <div className="hidden lg:block shrink-0"><WeekRing trained={weekTrained} planned={weekPlanned} minutes={weekMinutes} /></div>;
+
+  // On a rest day: the next day the plan has a routine for
+  const nextUp = (() => {
+      for (let i = 1; i <= 7; i++) {
+          const d = new Date(); d.setDate(d.getDate() + i);
+          const routine = settings.routines.find(x => x.id === settings.weekPlan[d.getDay()]);
+          if (routine && !stats.sickDays[getLocalISODate(d)]) return { day: i === 1 ? 'tomorrow' : d.toLocaleDateString('en-US', { weekday: 'long' }), routine };
+      }
+      return null;
+  })();
 
   // The hero card: what today holds and the one big Start button, tinted in the accent like a One UI widget
   const todayStart = restToday ? (
     <section className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
       <div className="min-w-0">
-      <h2 className="text-[26px] font-bold tracking-[-0.02em] leading-tight">{markedOffToday ? 'Time off today' : 'Rest day'}</h2>
-      <p className="mt-1.5 text-[14px] text-text-muted max-w-[46ch]">{markedOffToday ? 'Today is marked as a rest day, so your streak waits for you.' : 'Resting is part of training, and it never breaks your streak.'}</p>
+      <h2 className="text-[28px] font-bold tracking-[-0.025em] leading-tight">{markedOffToday ? 'Time off today' : 'Rest day'}</h2>
+      <p className="mt-1.5 text-[14px] text-text-muted max-w-[46ch]">{markedOffToday ? 'Today is marked as a rest day, so your streak waits for you.' : 'Resting is part of training, and it never breaks your streak.'}
+        {nextUp && <> Next up {nextUp.day}: <span className="text-text font-medium">{nextUp.routine.name}</span>.</>}</p>
       <div className="mt-5"><Button variant="secondary" size="lg" onClick={() => setTrainAnyway(true)}>Train anyway</Button></div>
       </div>
       {weekRing}
@@ -845,7 +869,7 @@ const App: React.FC = () => {
   ) : (
     <section className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
       <div className="min-w-0">
-      <div className="text-[26px] font-bold tracking-[-0.02em] leading-tight">
+      <div>
         <RoutinePicker routines={settings.routines} activeId={activeRoutineOf(settings).id}
           onPick={pickForToday} onEdit={() => navigate({ section: 'routines', sub: '' })} />
       </div>
@@ -854,7 +878,8 @@ const App: React.FC = () => {
           ? <>No exercises yet. <button onClick={() => goRoutine()} className="font-medium text-primary hover:underline">Add exercises</button></>
           : <>Today’s routine · <span className="font-mono tabular-nums">{routineBlocks.length}</span> {routineBlocks.length === 1 ? 'exercise' : 'exercises'} · {routineLength(activeRoutineOf(settings))}</>}
       </p>
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      {!routineIsEmpty && <RoutineBar blocks={routineBlocks} className="mt-4 w-[26rem] max-w-full" />}
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <Button size="lg" onClick={() => initiateSession('routine')} disabled={routineIsEmpty} className="min-w-[168px]">Start session</Button>
         <Button variant="secondary" size="lg" onClick={() => initiateSession('free')}>Free session</Button>
       </div>
@@ -865,28 +890,27 @@ const App: React.FC = () => {
 
   // Your voice: where it started, where it is now (average of the first and last three sessions, as on Progress)
   const voiceTrend = (() => {
-      const meds = sessions.map(x => ({ t: x.startTime, m: computePitchStats(x.pitchData, x.targetRange ?? settings.targetRange).median }))
-          .filter((x): x is { t: number; m: number } => x.m !== null).sort((a, b) => a.t - b.t);
+      const meds = trendPoints.flatMap(p => (p.median === null ? [] : [{ t: p.date, m: p.median }]));
       if (meds.length < 4) return null;
       const avg = (xs: typeof meds) => Math.round(xs.reduce((a, x) => a + x.m, 0) / xs.length);
       return { from: avg(meds.slice(0, 3)), to: avg(meds.slice(-3)), since: meds[0].t };
   })();
+  const pitchCount = trendPoints.filter(p => p.median !== null).length;
   const todayVoice = (
-    <Card title="Your voice" action={<Button variant="ghost" size="sm" onClick={() => navigate({ section: 'progress', sub: 'overview' })}>Progress</Button>}>
+    <Card title="Your voice" className={pitchCount > 1 ? 'flex-1 flex flex-col' : ''} action={<Button variant="ghost" size="sm" onClick={() => navigate({ section: 'progress', sub: 'overview' })}>Progress</Button>}>
       {voiceTrend && (
-        <p className="mb-4 flex flex-wrap items-baseline gap-x-2">
-          <span className="font-mono tabular-nums text-[28px] font-bold tracking-[-0.03em]">{voiceTrend.from} → <CountUp value={voiceTrend.to} /></span>
-          <span className="text-[14px] text-text-muted">Hz median since {new Date(voiceTrend.since).toLocaleDateString('en-US', { month: 'long' })}</span>
-          {voiceTrend.to !== voiceTrend.from && <span className="px-2.5 py-0.5 rounded-full bg-primary/[0.14] text-primary text-[13px] font-semibold font-mono tabular-nums">{voiceTrend.to > voiceTrend.from ? '+' : '−'}{Math.abs(voiceTrend.to - voiceTrend.from)} Hz</span>}
+        <p className="mb-3 flex flex-wrap items-center gap-x-2.5">
+          <span className="tabular-nums text-[28px] font-bold tracking-[-0.03em] leading-tight">{voiceTrend.from} → <CountUp value={voiceTrend.to} /> Hz</span>
+          {voiceTrend.to !== voiceTrend.from && <span className="px-2.5 py-0.5 rounded-full bg-primary/[0.14] text-primary text-[13px] font-semibold tabular-nums">{voiceTrend.to > voiceTrend.from ? '+' : '−'}{Math.abs(voiceTrend.to - voiceTrend.from)} Hz</span>}
+          <span className="text-[13.5px] text-text-muted">median since {new Date(voiceTrend.since).toLocaleDateString('en-US', { month: 'long' })}</span>
         </p>
       )}
-      <RangeBand
-        range={settings.targetRange}
-        markers={recentMedians.map((m, i) => ({ hz: m.stats.median!, current: i === 0, label: i === 0 ? String(m.stats.median) : undefined })).reverse()}
-      />
+      {pitchCount > 1
+        ? <PitchTrend compact points={trendPoints} range={settings.targetRange} onSelect={jumpToSession} />
+        : <RangeBand range={settings.targetRange} markers={recentMedians.map(m => ({ hz: m.stats.median!, current: true, label: String(m.stats.median) }))} />}
       <p className="mt-3 text-[13px] text-text-muted">
         {latest
-          ? <>Last session <span className="font-mono tabular-nums text-text">{latest.stats.median}</span>{' '}Hz, <span className="font-mono tabular-nums text-text">{latest.stats.inRangePct}%</span> in your range of <span className="font-mono tabular-nums">{settings.targetRange.low}–{settings.targetRange.high}</span> Hz.{recentMedians.length > 1 && ' Grey marks are the sessions before.'}</>
+          ? <>Last session <span className="tabular-nums text-text">{latest.stats.median}</span>{' '}Hz, <span className="tabular-nums text-text">{latest.stats.inRangePct}%</span> in your range of <span className="tabular-nums">{settings.targetRange.low}–{settings.targetRange.high}</span> Hz.</>
           : 'After your first session, your median pitch shows on this scale.'}
       </p>
     </Card>
@@ -916,27 +940,26 @@ const App: React.FC = () => {
     </div>
   );
 
-  // Wide windows only: what today's session will run, so the right half of a big screen isn't empty
+  // What today's session will run
   const fmtLen = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const todayExercises = (
     <Card title="Today’s exercises" action={!restToday && <Button variant="ghost" size="sm" onClick={() => goRoutine()}>Edit routine</Button>}>
       {restToday || routineIsEmpty ? (
         <p className="py-2 text-[14px] text-text-muted">{restToday ? 'Nothing planned today.' : 'This routine has no exercises yet.'}</p>
       ) : (
-        <motion.ol className="-mx-2" initial="hidden" animate="shown" variants={{ shown: { transition: { staggerChildren: 0.03 } } }}>
-          {routineBlocks.map((b, i) => (
-            <motion.li key={b.id}
-              variants={{ hidden: { opacity: 0, y: 4 }, shown: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } } }}
+        <ol className="-mx-2">
+          {routineBlocks.map(b => (
+            <li key={b.id}
               className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-2.5 rounded-2xl hover:bg-text/[0.04] transition-colors">
               <ExerciseBadge title={b.title} icon={b.icon} />
               <span className="min-w-0">
                 <span className="block text-[14.5px] font-semibold truncate">{b.title}</span>
                 {b.description && <span className="block mt-0.5 text-[13px] leading-relaxed text-text-muted line-clamp-2">{b.description}</span>}
               </span>
-              <span className="mt-1 px-2.5 py-1 rounded-full bg-text/[0.06] font-mono tabular-nums text-[12px] text-text-muted">{b.duration ? fmtLen(b.duration) : 'open'}</span>
-            </motion.li>
+              <span className="px-2.5 py-1 rounded-full bg-text/[0.06] font-mono tabular-nums text-[12px] text-text-muted">{b.duration ? fmtLen(b.duration) : 'open'}</span>
+            </li>
           ))}
-        </motion.ol>
+        </ol>
       )}
     </Card>
   );
@@ -944,27 +967,15 @@ const App: React.FC = () => {
   const titleOf = (s: TrainingSession) =>
       s.mode === 'simple' ? 'Free session' : s.routineName ?? settings.routines.find(r => r.id === s.routineUsed)?.name ?? 'Routine';
 
-  // The last sessions as a compact table; a row opens it in Progress › Sessions
-  const recentStats = new Map(recentMedians.map(m => [m.id, m.stats]));
+  // The last sessions; a row opens it in Progress › Sessions. The card stretches only when there are enough to fill it.
+  const pointById = new Map(trendPoints.map(p => [p.id, p]));
   const todayRecent = sessions.length > 0 && (
-    <Card title="Recent sessions" action={<Button variant="ghost" size="sm" onClick={() => navigate({ section: 'progress', sub: 'sessions' })}>All sessions</Button>}>
-      <ul className="-mx-2">
-        {sessions.slice(0, 5).map(s => {
-          const st = recentStats.get(s.id) ?? computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange);
-          return (
-            <li key={s.id}>
-              <button onClick={() => jumpToSession(s.id)}
-                className="w-full grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem_4.5rem_3rem] items-center gap-3 px-3 py-2.5 rounded-2xl text-left text-[13.5px] hover:bg-text/[0.05] transition-colors">
-                <span className="text-text-muted">{new Date(s.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                <span className="truncate font-medium">{titleOf(s)}</span>
-                <span className="text-right font-mono tabular-nums text-[12.5px] text-text-muted">{fmtLen(s.duration)}</span>
-                <span className="text-right font-mono tabular-nums text-[12.5px]">{st.median ?? '–'}{st.median !== null && <span className="text-text-muted"> Hz</span>}</span>
-                <span className="text-right font-mono tabular-nums text-[12.5px] text-text-muted">{st.median !== null ? `${st.inRangePct}%` : ''}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+    <Card title="Recent sessions" className={sessions.length > 5 ? 'flex-1 flex flex-col' : ''} action={<Button variant="ghost" size="sm" onClick={() => navigate({ section: 'progress', sub: 'sessions' })}>All sessions</Button>}>
+      <RecentSessions onOpen={jumpToSession} rows={sessions.slice(0, 30).map(s => ({
+          id: s.id, title: titleOf(s), length: fmtLen(s.duration),
+          date: new Date(s.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          median: pointById.get(s.id)?.median ?? null, inRangePct: pointById.get(s.id)?.inRangePct ?? 0,
+      }))} />
     </Card>
   );
 
@@ -977,12 +988,13 @@ const App: React.FC = () => {
       : stats.currentStreak > 1 ? `${stats.currentStreak} days in a row. Keep it going.`
       : 'Ready when you are.';
 
-  // One job on the left (start, and how the week is going); the exercises and recent sessions on the right
+  // Start, the week and the voice on the left; the exercises and recent sessions on the right. Both columns fill the
+  // window: the voice chart and the session list take whatever height is left.
   const todayPage = (
     <PageFrame title={greeting} subtitle={todayLine} aside={<span className="text-[14px] font-medium text-text-muted">{dateLabel}</span>}
       hint={hint('today', 'Start runs the routine shown here; click its name to switch routines. Free session is a stopwatch with live pitch and recording.')}>
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-5 items-start">
-        <div className="space-y-5">
+      <div className="flex-1 grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-5">
+        <div className="flex flex-col gap-5 min-w-0">
           {todayStart}
           {strainNote}
           {recapNote}
@@ -992,8 +1004,8 @@ const App: React.FC = () => {
           </Card>
           {todayVoice}
         </div>
-        <div className="space-y-5">
-          {todayExercises}
+        <div className="flex flex-col gap-5 min-w-0">
+          {!(restToday && todayRecent) && todayExercises}
           {todayRecent}
         </div>
       </div>
@@ -1073,8 +1085,8 @@ const App: React.FC = () => {
           />
         )}
         {appState === AppState.POST_SESSION && !lastResult && (
-          <div className="max-w-[560px] mx-auto px-12 pt-[10vh]">
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Session not saved</h1>
+          <div className="h-full flex p-6"><div className="glass rounded-[32px] p-8 w-full max-w-[560px] m-auto">
+            <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Session not saved</h1>
             <p className={`mt-2 text-[14px] leading-relaxed max-w-[52ch] ${saveError ? 'text-danger' : 'text-text-muted'}`}>
               {saveError ?? <>It lasted <span className="font-mono tabular-nums text-text">{activeSeconds()}</span> s, under {MIN_SAVED_SECONDS} seconds, so Resona treated it as an accidental start. It doesn’t count toward your streak or XP.</>}
             </p>
@@ -1082,7 +1094,7 @@ const App: React.FC = () => {
               <Button variant="ghost" onClick={closeSummary}>Discard</Button>
               <Button onClick={retrySave}>{saveError ? 'Try again' : 'Save anyway'}</Button>
             </div>
-          </div>
+          </div></div>
         )}
       </motion.div>
     </AnimatePresence>
@@ -1090,45 +1102,23 @@ const App: React.FC = () => {
 
   // --- PROGRESS ---
 
-  const trendPoints: TrendPoint[] = useMemo(() => {
-      const live: TrendPoint[] = sessions.map(s => {
-          const st = computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange);
-          return { id: s.id, date: s.startTime, median: st.median, inRangePct: st.inRangePct, strain: sessionStrain(s), brightness: medianBrightness(s.pitchData) };
-      });
-      // "Persist Analytics": strain from deleted sessions lives on in stats.healthTrends (keyed by end time)
-      const ends = new Set(sessions.map(s => s.endTime));
-      const kept: TrendPoint[] = (stats.healthTrends || []).filter(t => !ends.has(t.date))
-          .map(t => ({ id: `kept-${t.date}`, date: t.date, median: null, inRangePct: 0, strain: strainFromEffort(t.effort), kept: true }));
-      return [...live, ...kept].sort((a, b) => a.date - b.date);
-  }, [sessions, stats.healthTrends, settings.targetRange]);
-
   const longestStreak = useMemo(() => calculateStreaks(
       Object.fromEntries(Object.keys(stats.history).map(k => [k, true])), stats.sickDays, settings.trainingDays
   ).longestStreak, [stats.history, stats.sickDays, settings.trainingDays]);
 
   const linkedRecordingIds = new Set(sessions.map(s => s.recordingId).filter(Boolean));
   const otherRecordings = recordings.filter(r => !linkedRecordingIds.has(r.id));
-  const recordingMB = recordings.reduce((sum, r) => sum + (r.size || 0), 0) / 1e6;
   const totalMinutes = Math.round(stats.totalTrainingTime / 60);
-  const weeklyMinutes = Array.from({ length: 8 }, (_, w) => {
-      let secs = 0;
-      for (let d = 0; d < 7; d++) { const day = new Date(weekDays[0]); day.setDate(day.getDate() - (7 - w) * 7 + 7 + d); secs += stats.history[getLocalISODate(day)] || 0; }
-      return secs / 60;
-  });
+  // The last 8 weeks, this one last: seconds trained per day
+  const lastWeeks = Array.from({ length: 8 }, (_, w) => Array.from({ length: 7 }, (_, d) => {
+      const day = new Date(weekDays[0]); day.setDate(day.getDate() - (7 - w) * 7 + d);
+      return stats.history[getLocalISODate(day)] || 0;
+  }));
 
   const openDay = (day: string) => {
       const s = sessions.find(x => getLocalISODate(new Date(x.startTime)) === day);
       if (s) jumpToSession(s.id);
   };
-
-  const consistencySentence = (
-    <p className="text-[13.5px] leading-relaxed text-text-muted mb-4 max-w-[68ch]">
-      Current streak <Num unit={plural(stats.currentStreak, 'day')}>{stats.currentStreak}</Num>, longest <Num unit={plural(longestStreak, 'day')}>{longestStreak}</Num>.{' '}
-      You trained on <Num unit={plural(Object.keys(stats.history).length, 'day')}>{Object.keys(stats.history).length}</Num> for{' '}
-      {totalMinutes >= 60 && <><Num unit="h">{Math.floor(totalMinutes / 60)}</Num> </>}<Num unit="min">{totalMinutes % 60}</Num> across{' '}
-      <Num unit={plural(stats.totalSessions, 'session')}>{stats.totalSessions}</Num>, with <Num unit="MB">{recordingMB.toFixed(1)}</Num> of recordings.
-    </p>
-  );
 
   const recaps = useMemo(() => monthRecaps(
       sessions.map(s => ({ startTime: s.startTime, median: computePitchStats(s.pitchData, s.targetRange ?? settings.targetRange).median, brightness: medianBrightness(s.pitchData) })),
@@ -1145,10 +1135,10 @@ const App: React.FC = () => {
           chart={<Sparkline values={recentMedians.map(m => m.stats.median!).reverse()} />} />
         <StatTile label="Time in range" value={latest ? latest.stats.inRangePct : '–'} unit="%" note="Last session"
           chart={<Sparkline values={recentMedians.map(m => m.stats.inRangePct).reverse()} />} />
-        <StatTile label="This month" value={monthDays} unit={plural(monthDays, 'day')} note={stats.currentStreak >= 2 ? `${stats.currentStreak} days in a row` : `${monthMinutes} min trained`}
-          chart={<MiniBars values={weekDays.map(d => (stats.history[getLocalISODate(d)] || 0) / 60)} />} />
+        <StatTile label="This month" value={monthDays} unit={plural(monthDays, 'day')} note={longestStreak >= 2 ? `Longest streak ${longestStreak} days` : `${monthMinutes} min trained`}
+          chart={<MiniBars values={lastWeeks.map(w => w.filter(Boolean).length)} />} />
         <StatTile label="Total training" value={totalMinutes >= 60 ? Math.floor(totalMinutes / 60) : totalMinutes} unit={totalMinutes >= 60 ? 'h' : 'min'}
-          note={`${stats.totalSessions} ${plural(stats.totalSessions, 'session')}`} chart={<MiniBars values={weeklyMinutes} />} />
+          note={`${stats.totalSessions} ${plural(stats.totalSessions, 'session')}`} chart={<MiniBars values={lastWeeks.map(w => w.reduce((a, x) => a + x, 0) / 60)} />} />
       </div>
       {/* Trend over two thirds; range and goals stacked beside it, the goals card stretching so both columns end together */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
@@ -1176,8 +1166,7 @@ const App: React.FC = () => {
           />
           </div>
         </div>
-        <Card title="Calendar" className="xl:col-span-3">
-          {consistencySentence}
+        <Card className="xl:col-span-3">
           <ActivityCalendar minutesByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
             onToggleRest={toggleRestDay} onOpenDay={openDay} />
         </Card>
@@ -1187,7 +1176,7 @@ const App: React.FC = () => {
     journey: <Journey recaps={recaps} sessions={sessions} title={titleOf} onOpenSession={jumpToSession}
       achievements={<Achievements unlockedIds={stats.unlockedAchievements} />} />,
 
-    compare: <div className="glass rounded-3xl p-6"><CompareRecordings sessions={sessions} range={settings.targetRange} title={titleOf} /></div>,
+    compare: <div className="glass rounded-3xl p-5"><CompareRecordings sessions={sessions} range={settings.targetRange} title={titleOf} /></div>,
     sessions: (
       <>
         <SessionList
@@ -1213,13 +1202,12 @@ const App: React.FC = () => {
     ),
   };
   const progressPage = (
-    <PageFrame title="Progress" hint={hint('progress', 'Overview shows your pitch over time, your calendar and goals. Then and now plays an early recording against a recent one. Sessions lists everything you saved.')}>
-      <PageTabs tabs={PROGRESS_PAGES} value={progressTab} onChange={(sub) => navigate({ section: 'progress', sub })} />
+    <PageFrame title="Progress" aside={<PageTabs tabs={PROGRESS_PAGES} value={progressTab} onChange={(sub) => navigate({ section: 'progress', sub })} />} hint={hint('progress', 'Overview shows your pitch over time, your calendar and goals. Then and now plays an early recording against a recent one. Sessions lists everything you saved.')}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div key={progressTab}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
-          exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }}>
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.12, ease: EASE_OUT } }}
+          exit={{ opacity: 0, transition: { duration: 0.05 } }}>
           {progressTabs[progressTab]}
         </motion.div>
       </AnimatePresence>
@@ -1352,10 +1340,12 @@ const App: React.FC = () => {
           <AnimatePresence initial={false}>
             <motion.div
               key={route.section === 'routines' && !wide ? `routines/${route.sub}` : route.section}
-              className="absolute inset-0 overflow-y-auto"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
-              exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }}
+              // Starts below the title strip: nothing scrolls under the window buttons, and everything stays clickable
+              className="absolute inset-x-0 bottom-0 top-[var(--titlebar-h)] overflow-y-auto [scrollbar-gutter:stable]"
+              // The cards carry the entrance; the old page leaves at once so the two never show through each other
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.12, ease: EASE_OUT } }}
+              exit={{ opacity: 0, transition: { duration: 0.05 } }}
             >
               {currentPage}
             </motion.div>
@@ -1436,14 +1426,9 @@ const plannedTodayId = (s: AppSettings) => todayRoutineId(s.weekPlan, s.todayOve
 // Today's routine from the week plan; on a rest day, the last one picked
 const activeRoutineOf = (s: AppSettings) =>
   s.routines.find(r => r.id === plannedTodayId(s)) ?? s.routines.find(r => r.id === s.activeRoutineId) ?? s.routines[0];
-// A measurement: mono number, text unit, never split across lines
-const Num: React.FC<{ children: React.ReactNode; unit?: string }> = ({ children, unit }) =>
-  <span className="whitespace-nowrap"><span className="font-mono tabular-nums text-text">{children}</span>{unit && ` ${unit}`}</span>;
 const plural = (n: number, word: string) => (n === 1 ? word : `${word}s`);
 const MIN_SAVED_SECONDS = 30; // shorter sessions are treated as accidental until "Save anyway"
 
-// Left-anchored next to the nav like Windows Settings. `wide` pages grow into columns on big screens
-// (up to 2200px); settings stay a readable 760px. The hint is the page's one-line first-visit explanation.
 // A big number with its label, like the summary tiles of a health app
 const StatTile: React.FC<{ label: string; value: number | string; unit?: string; note?: string; chart?: React.ReactNode }> = ({ label, value, unit, note, chart }) => (
   <div className="glass rounded-3xl px-5 py-4 flex items-end justify-between gap-4">
@@ -1469,15 +1454,16 @@ const PageFrame: React.FC<{
   const page = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { page.current?.querySelectorAll<HTMLElement>('.glass').forEach((el, i) => el.style.setProperty('--i', String(i))); }, []);
   return (
-  <div ref={page} className="page-in px-8 2xl:px-10 pt-12 pb-10">
+  // The right padding is 10px less than the left: the scrollbar gutter makes up the rest
+  <div ref={page} className="page-in min-h-full flex flex-col pt-3 pb-6 pl-6 pr-3.5 xl:pl-8 xl:pr-[22px]">
     {back && (
       <button onClick={back.onClick} className="-mt-2 mb-3 -ml-2 h-8 pl-2 pr-3.5 inline-flex items-center gap-1.5 rounded-full text-[13.5px] font-medium text-text-muted hover:text-text hover:bg-text/[0.07] transition-colors">
         <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 2l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         {back.label}
       </button>
     )}
-    <header className="flex items-end justify-between gap-6 mb-6 min-h-11">
-      <div className="flex-1 min-w-0">
+    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-5 min-h-11">
+      <div className="flex-1 min-w-fit max-w-full">
         <h1 className="text-[34px] font-bold tracking-[-0.03em] leading-none">{title}</h1>
         {subtitle && <p className="mt-2 text-[15px] text-text-muted">{subtitle}</p>}
       </div>
@@ -1491,7 +1477,7 @@ const PageFrame: React.FC<{
 
 // Tabs inside a page: One UI pill tabs, the filled pill slides between them
 const PageTabs: React.FC<{ tabs: readonly { id: string; label: string }[]; value: string; onChange: (id: string) => void }> = ({ tabs, value, onChange }) => (
-  <div role="tablist" className="mb-6 inline-flex p-1 gap-1 rounded-full glass">
+  <div role="tablist" className="inline-flex p-1 gap-1 rounded-full bg-text/[0.06]">
     {tabs.map(t => (
       <button key={t.id} role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
         className={`relative h-9 px-5 rounded-full text-[13.5px] transition-colors ${t.id === value ? 'text-on-primary font-semibold' : 'text-text-muted hover:text-text font-medium'}`}>

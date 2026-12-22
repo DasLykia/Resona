@@ -3,8 +3,8 @@ import { motion } from 'motion/react';
 import type { PitchRange } from '../../types';
 
 // Log-frequency scale wide enough for both lower and higher speaking voices
-export const SCALE_MIN = 70;
-export const SCALE_MAX = 420;
+const SCALE_MIN = 70;
+const SCALE_MAX = 420;
 const L0 = Math.log(SCALE_MIN), L1 = Math.log(SCALE_MAX);
 export const toPct = (hz: number) => Math.min(100, Math.max(0, ((Math.log(hz) - L0) / (L1 - L0)) * 100));
 

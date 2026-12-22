@@ -35,10 +35,10 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
   const [playing, setPlaying] = useState(false);
   const [t, setT] = useState(0);
   const audio = { then: useRef<HTMLAudioElement>(null), now: useRef<HTMLAudioElement>(null) };
-  // The chart takes the window's spare height (tall monitors get a tall chart), 320–640px
+  // The chart takes the window's spare height below the page header, at least 320px
   const [winH, setWinH] = useState(window.innerHeight);
   useEffect(() => { const on = () => setWinH(window.innerHeight); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
-  const chartH = Math.round(Math.min(640, Math.max(320, winH - 380)));
+  const chartH = Math.round(Math.max(320, winH - 178));
 
   // Keep picks valid when sessions are added or deleted
   useEffect(() => {
@@ -50,7 +50,12 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
   const urls = { then: useBlobUrl(a?.recordingId), now: useBlobUrl(b?.recordingId) };
 
   if (withRec.length < 2) {
-    return <p className="text-[13.5px] text-text-muted">Once you have two sessions with recordings, you can play an early one against a recent one here.</p>;
+    return (
+      <div className="min-h-[320px] grid place-content-center text-center">
+        <p className="text-[18px] font-bold tracking-[-0.01em]">Hear how your voice changed</p>
+        <p className="mt-1 text-[14px] text-text-muted max-w-[46ch]">With two recorded sessions, you can play an early one against a recent one here. You have <span className="tabular-nums text-text">{withRec.length}</span> so far.</p>
+      </div>
+    );
   }
 
   const current = side === 'then' ? a : b;
@@ -74,12 +79,7 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
     else { el.pause(); setPlaying(false); }
   };
 
-  const statLine = (s?: TrainingSession) => {
-    if (!s) return null;
-    const st = computePitchStats(s.pitchData, range);
-    return st.median === null ? 'no pitch picked up'
-      : <>median <span className="font-mono tabular-nums text-text">{st.median}</span> Hz · <span className="font-mono tabular-nums text-text">{st.inRangePct}%</span> in range</>;
-  };
+  const sa = computePitchStats(a?.pitchData, range), sb = computePitchStats(b?.pitchData, range);
 
   const pick = (set: (id: string) => void) => (id: string) => {
     set(id);
@@ -88,16 +88,15 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
 
   const sideRow = (which: Side, s: TrainingSession | undefined, set: (id: string) => void) => (
     <div className="px-4 py-3 rounded-2xl bg-text/[0.04]">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className={`text-[13.5px] ${which === 'now' ? 'text-primary' : 'text-text-muted'}`}>{which === 'then' ? 'Then' : 'Now'}</span>
+      <div className="flex items-center justify-between gap-3">
+        <span className={`text-[14px] font-semibold ${which === 'now' ? 'text-primary' : 'text-text-muted'}`}>{which === 'then' ? 'Then' : 'Now'}</span>
         <RecordingPicker sessions={withRec} value={s?.id} onPick={pick(set)} title={title} range={range} label={which === 'then' ? 'Earlier session' : 'Recent session'} />
       </div>
-      <div className="mt-1 text-[13px] text-text-muted text-right">{statLine(s)}</div>
     </div>
   );
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-[24rem_minmax(0,1fr)] gap-x-14 gap-y-6 items-start">
+    <div className="grid grid-cols-1 2xl:grid-cols-[24rem_minmax(0,1fr)] gap-x-8 gap-y-6 items-start">
       <div>
         <div className="space-y-1.5">
           {sideRow('then', a, setThenId)}
@@ -121,6 +120,11 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
         </div>
         <div className="mt-3 flex"><SeekBar value={t} max={len} label="Seek the playing recording" onSeek={v => { const el = audio[side].current; if (el) { el.currentTime = v; setT(v); } }} /></div>
         <p className="mt-2 text-[12.5px] text-text-muted">Switching between Then and Now keeps your place, so you hear the same moment in both.</p>
+
+        <div className="mt-6 grid grid-cols-2 gap-1.5">
+          <Change label="Median pitch" from={sa.median} to={sb.median} unit=" Hz" />
+          <Change label="Time in range" from={sa.median === null ? null : sa.inRangePct} to={sb.median === null ? null : sb.inRangePct} unit="%" />
+        </div>
       </div>
 
       <PitchTrace
@@ -136,6 +140,15 @@ export const CompareRecordings: React.FC<{ sessions: TrainingSession[]; range: P
     </div>
   );
 };
+
+// What changed between the two: the difference first, both values under it
+const Change: React.FC<{ label: string; from: number | null; to: number | null; unit: string }> = ({ label, from, to, unit }) => (
+  <div className="rounded-2xl bg-text/[0.04] px-4 py-3">
+    <p className="text-[13px] font-semibold text-text-muted">{label}</p>
+    <p className="mt-1 text-[28px] font-bold tabular-nums tracking-[-0.03em] leading-tight">{from === null || to === null ? '–' : `${to > from ? '+' : to < from ? '−' : ''}${Math.abs(to - from)}${unit}`}</p>
+    <p className="text-[13px] tabular-nums text-text-muted">{from ?? '–'} → {to ?? '–'}{unit}</p>
+  </div>
+);
 
 const DAY = 86400000;
 const QUICK: { label: string; ago: number | 'first' | 'latest' }[] = [

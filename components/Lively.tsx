@@ -10,7 +10,7 @@ export const CountUp: React.FC<{ value: number }> = ({ value }) => {
   const from = useRef(reduce ? value : 0);
   useEffect(() => {
     if (reduce) { setShown(value); return; }
-    const start = performance.now(), a = from.current, ms = 650;
+    const start = performance.now(), a = from.current, ms = 450;
     let raf = 0;
     const tick = (t: number) => {
       const k = Math.min(1, (t - start) / ms), eased = 1 - Math.pow(1 - k, 3);
@@ -24,13 +24,13 @@ export const CountUp: React.FC<{ value: number }> = ({ value }) => {
 };
 
 // A small trend line under a figure; the last point is marked
-export const Sparkline: React.FC<{ values: number[]; className?: string }> = ({ values, className = '' }) => {
+export const Sparkline: React.FC<{ values: number[]; className?: string }> = ({ values, className = 'w-[120px] h-8' }) => {
   if (values.length < 2) return null;
   const W = 120, H = 32, lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
   const pts = values.map((v, i) => [(i / (values.length - 1)) * W, H - 3 - ((v - lo) / span) * (H - 6)]);
   const last = pts[pts.length - 1];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={`w-[120px] h-8 overflow-visible ${className}`} aria-hidden="true">
+    <svg viewBox={`0 0 ${W} ${H}`} className={`overflow-visible ${className}`} aria-hidden="true">
       <motion.polyline fill="none" className="stroke-primary" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
         points={pts.map(p => p.join(',')).join(' ')}
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: EASE_OUT }} />
@@ -54,8 +54,7 @@ export const MiniBars: React.FC<{ values: number[] }> = ({ values }) => {
 };
 
 // This week as a ring: planned days trained out of planned days, shown in the middle too.
-// The streak only appears once it's worth celebrating (2+ days), so a quiet week never shows a big 0.
-export const WeekRing: React.FC<{ trained: number; planned: number; minutes: number; streak: number }> = ({ trained, planned, minutes, streak }) => {
+export const WeekRing: React.FC<{ trained: number; planned: number; minutes: number }> = ({ trained, planned, minutes }) => {
   const r = 42, c = 2 * Math.PI * r, part = planned ? Math.min(1, trained / planned) : 0;
   return (
     <div className="flex items-center gap-4">
@@ -64,7 +63,7 @@ export const WeekRing: React.FC<{ trained: number; planned: number; minutes: num
           <circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" className="stroke-text/10" />
           <motion.circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-primary"
             strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - part) }}
-            transition={{ duration: 0.9, ease: EASE_OUT, delay: 0.15 }} />
+            transition={{ duration: 0.6, ease: EASE_OUT, delay: 0.1 }} />
         </svg>
         <div className="absolute inset-0 grid place-items-center text-center">
           <div>
@@ -73,9 +72,9 @@ export const WeekRing: React.FC<{ trained: number; planned: number; minutes: num
           </div>
         </div>
       </div>
-      <div className="text-[13px] leading-snug">
-        <p className="font-semibold"><span className="font-mono tabular-nums">{Math.round(minutes)}</span> min trained</p>
-        <p className="text-text-muted">{streak >= 2 ? <><span className="font-mono tabular-nums text-text">{streak}</span> days in a row</> : planned - trained > 0 ? `${planned - trained} planned ${planned - trained === 1 ? 'day' : 'days'} to go` : 'Week done'}</p>
+      <div className="hidden 2xl:block text-[13px] leading-snug">
+        <p className="font-semibold">{planned - trained > 0 ? `${planned - trained} planned ${planned - trained === 1 ? 'day' : 'days'} to go` : 'Week done'}</p>
+        {minutes >= 1 && <p className="text-text-muted"><span className="font-mono tabular-nums">{Math.round(minutes)}</span> min trained</p>}
       </div>
     </div>
   );

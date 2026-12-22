@@ -206,12 +206,13 @@ const SessionDetail: React.FC<{
   const [note, setNote] = useState(session.notes ?? '');
   const [playhead, setPlayhead] = useState<number | null>(null);
   const dirty = note !== (session.notes ?? '');
+  const wide = useWide();
 
   return (
-    <div className="pt-2 pb-6 pl-1 pr-1 space-y-5">
+    <div className="space-y-5">
       <MilestoneRow value={session.milestone} onSave={t => onSetMilestone(session.id, t)} />
       <PitchTrace traces={[{ data: session.pitchData ?? [], tone: 'accent' }]} range={range}
-        durationMs={session.duration * 1000} playheadMs={playhead} height={150} />
+        durationMs={session.duration * 1000} playheadMs={playhead} height={wide ? 240 : 150} />
       {session.recordingId && (
         <StoredRecording id={session.recordingId} fallbackLength={session.duration} onTime={t => setPlayhead(t * 1000)} />
       )}
@@ -272,6 +273,6 @@ const MilestoneRow: React.FC<{ value?: string; onSave: (title: string | undefine
       <button onClick={() => onSave(undefined)} className={link}>Remove</button>
     </div>
   ) : (
-    <button onClick={() => { setDraft(''); setEditing(true); }} className={link}>Mark as milestone</button>
+    <Button variant="secondary" size="sm" onClick={() => { setDraft(''); setEditing(true); }}>Mark as milestone</Button>
   );
 };

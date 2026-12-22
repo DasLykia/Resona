@@ -50,11 +50,11 @@ export const MicCheck: React.FC<MicCheckProps> = ({ deviceId, gain, setGain, ski
   const clipping = level > 0.9;
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="max-w-[580px] mx-auto my-[8vh] glass rounded-[32px] p-8">
+    <div className="h-full overflow-y-auto flex p-6 pt-12">
+      <div className="w-full max-w-[580px] m-auto glass rounded-[32px] p-8">
         <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Check your microphone</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-text-muted max-w-[52ch]">
-          Say a few words at the volume you’ll train at. The bar should reach about the middle without touching the end.
+          Say a few words at the volume you’ll train at. The bar should reach the marked part without touching the end.
         </p>
 
         {error ? (
@@ -66,7 +66,8 @@ export const MicCheck: React.FC<MicCheckProps> = ({ deviceId, gain, setGain, ski
               <span className={clipping ? 'text-danger' : 'text-text-muted'}>{clipping ? 'Too loud, lower the gain' : ' '}</span>
             </div>
             <div className="relative h-3 rounded-full bg-text/10 overflow-hidden" role="meter" aria-valuenow={Math.round(level * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Microphone level">
-              <div className={`h-full rounded-full transition-[width] duration-75 ${clipping ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${level * 100}%` }} />
+              <div className="absolute inset-y-0 left-[35%] right-[25%] bg-primary/20" />
+              <div className={`relative h-full rounded-full transition-[width] duration-75 ${clipping ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${level * 100}%` }} />
             </div>
           </div>
         )}
@@ -95,8 +96,8 @@ export const MicCheck: React.FC<MicCheckProps> = ({ deviceId, gain, setGain, ski
             <input type="checkbox" checked={skipNextTime} onChange={e => setSkipNextTime(e.target.checked)} />
             Skip this check next time
           </label> : <span />}
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={onCancel}>{cancelLabel}</Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="lg" onClick={onCancel}>{cancelLabel}</Button>
             <Button size="lg" onClick={onReady} disabled={requireMic && !!error}>{readyLabel}</Button>
           </div>
         </div>

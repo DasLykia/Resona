@@ -2,11 +2,16 @@ import React, { useState } from 'react';
 import type { TrainingSession } from '../../types';
 import type { MonthRecap } from '../../services/recap';
 import { StoredRecording } from '../RecordingPlayer';
+import { Sparkline } from '../Lively';
 
 const monthKey = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const monthName = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); };
-const N: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="font-mono tabular-nums text-text">{children}</span>;
-const hm = (min: number) => (min >= 60 ? <><N>{Math.floor(min / 60)}</N> h <N>{min % 60}</N> min</> : <><N>{min}</N> min</>);
+const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex flex-col-reverse">
+    <dt className="text-[13px] text-text-muted">{label}</dt>
+    <dd className="text-[22px] font-bold tabular-nums tracking-[-0.02em] leading-tight">{children}</dd>
+  </div>
+);
 
 // Month by month, newest first: what you did, how your pitch moved, and the milestones you marked
 export const Journey: React.FC<{
@@ -26,9 +31,9 @@ export const Journey: React.FC<{
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-5 items-start">
-    <div className="space-y-5">
+    <div className="grid grid-cols-1 min-[1900px]:grid-cols-2 gap-5">
       {milestones.length === 0 && (
-        <p className="rounded-3xl bg-primary/[0.08] px-5 py-3.5 text-[13.5px] text-text-muted">Tip: open a session in Sessions and choose “Mark as milestone” to keep moments like your first time in range here.</p>
+        <p className="col-span-full rounded-3xl bg-primary/[0.08] px-5 py-3.5 text-[13.5px] text-text-muted">Tip: open a session in Sessions and choose “Mark as milestone” to keep moments like your first time in range here.</p>
       )}
       {recaps.map(r => {
         const inMonth = milestones.filter(s => monthKey(s.startTime) === r.month);
@@ -37,17 +42,19 @@ export const Journey: React.FC<{
         const bChange = r.startBrightness && r.endBrightness ? r.endBrightness / r.startBrightness - 1 : null;
         return (
           <section key={r.month} className="glass rounded-3xl p-6">
-            <h2 className="mb-2 flex items-baseline gap-2 text-[20px] font-bold tracking-[-0.02em]">
-              {monthName(r.month)}{r.month === current && <span className="px-2 py-0.5 rounded-full bg-primary/[0.13] text-primary text-[12px] font-semibold tracking-normal">so far</span>}
-            </h2>
+            <div className="flex items-start justify-between gap-6">
+              <h2 className="flex items-baseline gap-2 text-[20px] font-bold tracking-[-0.02em]">
+                {monthName(r.month)}{r.month === current && <span className="px-2 py-0.5 rounded-full bg-primary/[0.13] text-primary text-[12px] font-semibold tracking-normal">so far</span>}
+              </h2>
+              <Sparkline values={r.medians} className="w-[180px] h-12 shrink-0" />
+            </div>
             <div>
-              <p className="text-[14px] leading-relaxed text-text-muted">
-                {r.sessions > 0 || r.daysTrained > 0
-                  ? <>You trained on <N>{r.daysTrained}</N> {r.daysTrained === 1 ? 'day' : 'days'} for {hm(r.minutes)}, across <N>{r.sessions}</N> {r.sessions === 1 ? 'session' : 'sessions'}.</>
-                  : 'No training this month.'}
-                {diff !== null && <>{' '}Your median pitch went from <N>{r.startMedian}</N> Hz to <N>{r.endMedian}</N> Hz{diff !== 0 && <> (<N>{diff > 0 ? '+' : '−'}{Math.abs(diff)}</N> Hz)</>}.</>}
-                {bChange !== null && <>{' '}Resonance {Math.abs(bChange) < 0.03 ? 'stayed about the same' : bChange > 0 ? 'got brighter' : 'got darker'} (<N>{r.startBrightness}</N> to <N>{r.endBrightness}</N> Hz).</>}
-              </p>
+              <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
+                <Fact label={r.daysTrained === 1 ? 'day trained' : 'days trained'}>{r.daysTrained}</Fact>
+                <Fact label="of training">{r.minutes >= 60 ? `${Math.floor(r.minutes / 60)} h ${r.minutes % 60} min` : `${r.minutes} min`}</Fact>
+                {diff !== null && <Fact label={`median, ${r.startMedian} → ${r.endMedian} Hz`}>{diff > 0 ? '+' : diff < 0 ? '−' : ''}{Math.abs(diff)} Hz</Fact>}
+                {bChange !== null && <Fact label="resonance">{Math.abs(bChange) < 0.03 ? 'Steady' : bChange > 0 ? 'Brighter' : 'Darker'}</Fact>}
+              </dl>
               {inMonth.length > 0 && (
                 <ul className="mt-4 space-y-1.5">
                   {inMonth.map(s => (

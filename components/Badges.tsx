@@ -70,6 +70,15 @@ export const ExerciseBadge: React.FC<{ title: string; icon?: string; size?: 'sm'
   return <Badge glyph={k.glyph} color={k.color} size={size} />;
 };
 
+export const exerciseColor = (b: { title: string; icon?: string }) => kindById(b.icon ?? guessKind(b.title)).color;
+
+// A routine at a glance: each exercise's share of the time, in its colour. The session's progress bar uses the same colours.
+export const RoutineBar: React.FC<{ blocks: { id: string; title: string; icon?: string; duration: number }[]; className?: string }> = ({ blocks, className = '' }) => (
+  <div className={`flex gap-1 h-2 ${className}`} aria-hidden="true">
+    {blocks.map(b => <span key={b.id} title={b.title} className="rounded-full min-w-2" style={{ flexGrow: b.duration || 120, flexBasis: 0, background: exerciseColor(b) }} />)}
+  </div>
+);
+
 // The badge as a button: opens a grid of kinds, plus Automatic (go back to guessing from the title)
 export const IconPicker: React.FC<{ title: string; icon?: string; onChange: (icon: string | undefined) => void }> = ({ title, icon, onChange }) => {
   const trigger = useRef<HTMLButtonElement>(null);

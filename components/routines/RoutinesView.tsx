@@ -156,7 +156,7 @@ export const RoutinePicker: React.FC<{ routines: Routine[]; activeId: string; on
   return (
     <>
       <button ref={trigger} onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className="group inline-flex items-center gap-2 max-w-full text-[26px] font-bold tracking-[-0.02em] rounded-xl -mx-2 px-2 hover:bg-text/[0.06] transition-colors">
+        className="group inline-flex items-center gap-2 max-w-full text-[28px] font-bold tracking-[-0.025em] leading-tight rounded-xl -mx-2 px-2 hover:bg-text/[0.06] transition-colors">
         <span className="truncate">{active?.name}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0 text-text-muted group-hover:text-text transition-colors">
           <path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

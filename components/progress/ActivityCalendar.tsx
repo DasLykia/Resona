@@ -40,7 +40,7 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay
     return (
       <div key={key(first)} className="min-w-0">
         <div className="flex items-baseline justify-between gap-3 mb-3">
-          <h3 className="text-[16px] font-bold tracking-[-0.01em]">{first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3>
+          <h3 className="text-[14.5px] font-semibold">{first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3>
           <p className="text-[12.5px] text-text-muted truncate">
             {trainedDays.length
               ? <><span className="font-mono tabular-nums text-text">{trainedDays.length}</span> {trainedDays.length === 1 ? 'day' : 'days'} · {hm(minutes)}{rests > 0 && <> · <span className="font-mono tabular-nums">{rests}</span> rest</>}</>
@@ -86,13 +86,14 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-1">
+          <h2 className="mr-3 text-[16px] font-bold tracking-[-0.01em]">Calendar</h2>
           <button aria-label="Earlier months" onClick={() => go(1)} className="w-9 h-9 grid place-items-center rounded-full bg-text/[0.06] hover:bg-text/[0.1] active:scale-[0.97] transition"><IconChevronLeft /></button>
           <button aria-label="Later months" onClick={() => go(-1)} disabled={offset === 0} className="w-9 h-9 grid place-items-center rounded-full bg-text/[0.06] hover:bg-text/[0.1] active:scale-[0.97] transition disabled:opacity-30"><IconChevronRight /></button>
           {offset > 0 && <button onClick={() => go(-offset)} className="ml-1 h-9 px-3.5 rounded-full text-[13px] font-semibold text-primary bg-primary/[0.13] hover:bg-primary/[0.2] transition-colors">This month</button>}
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-text-muted" aria-label="Legend">
           <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] bg-primary" />Trained, darker = longer</li>
-          <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] outline outline-1 outline-dashed outline-text/40 -outline-offset-1" />Rest, keeps your streak</li>
+          <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] outline outline-1 outline-dashed outline-text/40 -outline-offset-1" />Rest day: click any untrained day</li>
           <li className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-[5px] ring-2 ring-primary" />Today</li>
         </ul>
       </div>
@@ -106,7 +107,6 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({ minutesByDay
           </motion.div>
         </AnimatePresence>
       </div>
-      <p className="mt-3 text-[12.5px] text-text-muted">Click a trained day to open its session, or any other day to mark it as a rest day.</p>
     </div>
   );
 };

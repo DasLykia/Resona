@@ -5,7 +5,7 @@ import { parseDuration } from '../../services/routines';
 import { Button } from '../Button';
 import { ConfirmButton } from '../ConfirmButton';
 import { IconGrip } from '../icons';
-import { ExerciseBadge, IconPicker } from '../Badges';
+import { ExerciseBadge, IconPicker, RoutineBar } from '../Badges';
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 // No width here: each field sets its own (a shared w-full would override the duration's w-16)
@@ -48,18 +48,17 @@ export const RoutineEditor: React.FC<RoutineEditorProps> = ({ routine, isActive,
 
   return (
     <div>
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-x-6 gap-y-2 pb-4 mb-3">
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-x-6 gap-y-2 pb-4">
         {/* The routine's name is the page title (editable there) */}
         <div className="min-w-0 flex-1">
           <div className="text-[13px] text-text-muted xl:pt-1.5">
             <span className="font-mono tabular-nums">{routine.blocks.length}</span> {routine.blocks.length === 1 ? 'exercise' : 'exercises'} ·{' '}
             <span className="font-mono tabular-nums">{fmt(total)}</span>{openCount > 0 && <> plus <span className="font-mono tabular-nums">{openCount}</span> open-ended</>}
-            {' · '}{days ? <>planned {days === 'Every day' ? 'every day' : `on ${days}`}</> : 'not in your week plan'}
+            {' · '}{days ? <>planned {days === 'Every day' ? 'every day' : `on ${days}`}</> : 'not in your week plan'}{isActive && ' · runs today'}
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0 xl:pt-1 -ml-2 xl:ml-0">
-          {isActive ? <span className="text-[13px] text-primary px-2 mr-1">Runs today</span>
-            : <Button size="sm" onClick={onUseOnToday} title="Run this routine today only; your week plan stays the same">Use today</Button>}
+          {!isActive && <Button size="sm" onClick={onUseOnToday} title="Run this routine today only; your week plan stays the same">Use today</Button>}
           <Button variant="ghost" size="sm" onClick={onDuplicate}>Duplicate</Button>
           {routine.blocks.length > 0 && <Button variant="secondary" size="sm" onClick={onStart} className="ml-1">Start this routine</Button>}
           {canDelete && (
@@ -70,6 +69,7 @@ export const RoutineEditor: React.FC<RoutineEditorProps> = ({ routine, isActive,
         </div>
       </div>
 
+      {routine.blocks.length > 0 && <RoutineBar blocks={routine.blocks} className="mb-4" />}
       {routine.blocks.length === 0 && (
         <p className="py-8 text-[13.5px] text-text-muted">No exercises yet. Add a timed exercise, an open-ended one you move on from yourself, or a rest.</p>
       )}
@@ -112,7 +112,7 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolea
       // Follows the pointer 1:1 while held; only the neighbours tween out of the way
       transition={{ duration: 0.2, ease: [0.65, 0, 0.35, 1] }}
       whileDrag={{ scale: 1.01, boxShadow: 'var(--shadow-pop)' }}
-      className={`relative grid grid-cols-[1.5rem_1.75rem_1fr] gap-x-2 mb-1.5 px-2 rounded-2xl ${expanded ? 'py-3 bg-primary/[0.08] ring-1 ring-primary/30' : 'py-1 bg-text/[0.04]'}`}
+      className={`relative grid grid-cols-[1.5rem_1fr] gap-x-2 mb-1.5 px-2 rounded-2xl ${expanded ? 'py-3 bg-primary/[0.08] ring-1 ring-primary/30' : 'py-1 2xl:py-2.5 bg-text/[0.04]'}`}
     >
       <button
         onPointerDown={e => drag.start(e)}
@@ -124,10 +124,9 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolea
       >
         <IconGrip />
       </button>
-      <span className="mt-1 w-7 h-7 grid place-items-center rounded-full bg-primary/[0.13] text-primary font-mono tabular-nums text-[12px] font-semibold">{index + 1}</span>
 
       {!expanded ? (
-        <button onClick={onToggle} aria-expanded={false} aria-label={`Edit ${block.title || 'exercise'}`}
+        <button onClick={onToggle} aria-expanded={false} aria-label={`Edit ${index + 1}, ${block.title || 'exercise'}`}
           className="min-w-0 flex items-center gap-3 rounded-xl -mx-2 px-2 py-1 text-left hover:bg-text/[0.04] transition-colors">
           <ExerciseBadge title={block.title} icon={block.icon} size="sm" />
           <span className="shrink-0 max-w-[45%] truncate text-[14px] font-medium">{block.title || 'Untitled exercise'}</span>

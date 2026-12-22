@@ -151,7 +151,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, st
         <Row label="Week plan" hint="Which routine runs on each day. Days set to Rest never break your streak.">
           <Button variant="secondary" size="sm" onClick={onOpenWeekPlan}>Open week plan</Button>
         </Row>
-        <Row label="Beep between exercises" htmlFor="beep" hint="Plays when a timed exercise ends.">
+        <Row label="Chime between exercises" htmlFor="beep" hint="Plays when an exercise ends.">
           <Slider id="beep" value={settings.beepVolume} min={0} max={1} step={0.1} onChange={v => update({ beepVolume: v })}
             display={settings.beepVolume === 0 ? 'Off' : `${Math.round(settings.beepVolume * 100)}%`} />
         </Row>

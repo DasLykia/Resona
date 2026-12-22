@@ -41,15 +41,16 @@ export const PitchTrace: React.FC<PitchTraceProps> = ({ traces, range, durationM
   const plotW = Math.max(10, width - PAD_L);
   const series = useMemo(
     // One bucket per 2 px, but never shorter than 150 ms: pitch is sampled every 50 ms, so narrower buckets
-    // on a short session or a wide chart come out mostly empty and the line breaks into dashes
-    () => traces.map(t => ({ ...t, points: bucketPitch(t.data, durationMs || 1, Math.max(2, Math.min(Math.round(plotW / 2), Math.round((durationMs || 1) / 150)))) })),
+    // on a short session or a wide chart come out mostly empty and the line breaks into dashes.
+    // At most 400: a long session reads as a line, not as noise
+    () => traces.map(t => ({ ...t, points: bucketPitch(t.data, durationMs || 1, Math.max(2, Math.min(Math.round(plotW / 2), Math.round((durationMs || 1) / 150), 400))) })),
     [traces, durationMs, plotW]
   );
 
   // y domain wraps the band and every voiced value, on a log scale
   const voiced = series.flatMap(s => s.points.filter((p): p is number => p !== null));
-  const lo = Math.min(range.low, ...voiced) / 1.12;
-  const hi = Math.max(range.high, ...voiced) * 1.12;
+  const lo = Math.min(range.low, ...voiced) / 1.06;
+  const hi = Math.max(range.high, ...voiced) * 1.06;
   const y = (hz: number) => 8 + (height - 16) * (1 - (Math.log(hz) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)));
   const x = (i: number, n: number) => PAD_L + (i / Math.max(1, n - 1)) * plotW;
 

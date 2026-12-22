@@ -30,7 +30,7 @@ export default {
       },
       fontFamily: {
         sans: ['Geist', 'Segoe UI Variable Text', 'system-ui', 'sans-serif'],
-        mono: ['Geist Mono', 'Consolas', 'monospace'],
+        mono: ['Geist', 'Segoe UI Variable Text', 'system-ui', 'sans-serif'], // measurements: the UI font with tabular figures (index.css)
       },
       // One UI radii: soft rows 12px, controls are pills, cards 26px
       borderRadius: {

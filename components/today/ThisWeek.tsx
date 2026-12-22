@@ -39,10 +39,10 @@ export const ThisWeek: React.FC<ThisWeekProps> = ({ secondsByDay, restDays, trai
             <div key={k}>
               <button disabled={!canToggle} onClick={() => onToggleRest(k)}
                 aria-label={`${d.toLocaleDateString('en-US', { weekday: 'long' })}: ${state || 'no training'}${canToggle ? (rest ? '. Click to unmark rest day' : '. Click to mark as rest day') : ''}`}
-                className={`w-full h-[72px] rounded-2xl px-2.5 py-2 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 enabled:active:scale-[0.97] disabled:cursor-default
+                className={`w-full h-[72px] rounded-2xl px-1.5 2xl:px-2.5 py-2 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 enabled:active:scale-[0.97] disabled:cursor-default
                   ${secs ? 'bg-primary text-on-primary' : rest ? 'bg-text/[0.03] outline outline-1 outline-dashed outline-text/35 -outline-offset-1' : isToday ? 'bg-primary/[0.12] enabled:hover:bg-primary/[0.18]' : 'bg-text/[0.05] enabled:hover:bg-text/[0.09]'}`}>
                 <span className={`text-[12px] font-semibold ${secs ? 'text-on-primary/80' : isToday ? 'text-primary' : 'text-text-muted'}`}>{DAY_NAMES[i]}</span>
-                <span className={`text-[13px] ${secs ? 'font-semibold font-mono tabular-nums' : 'text-text-muted'}`}>{state}</span>
+                <span className={`text-[12px] 2xl:text-[13px] ${secs ? 'font-semibold font-mono tabular-nums' : 'text-text-muted'}`}>{state}</span>
               </button>
             </div>
           );

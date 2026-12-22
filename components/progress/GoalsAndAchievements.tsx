@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { Goal, UserStats } from '../../types';
 import { ACHIEVEMENTS_LIST } from '../../constants';
 import { Button } from '../Button';
+import { IconClose } from '../icons';
 import { ConfirmButton } from '../ConfirmButton';
 import { Popover } from '../Popover';
 
@@ -38,15 +39,15 @@ export const Goals: React.FC<GoalsProps> = ({ goals, stats, onAdd, onRemove, onC
           const pct = Math.min(100, (done / g.target) * 100);
           return (
             <li key={g.id} className="px-4 py-3 rounded-2xl bg-text/[0.04]">
-              <div className="flex items-center gap-4 text-[13.5px]">
-                <span className="truncate flex-1">{g.label}</span>
+              <div className="flex items-center gap-3 text-[14px]">
+                <span className="flex-1 min-w-0 break-words">{g.label}</span>
                 {g.isCompleted && <Button size="sm" onClick={() => onClaim(g.id)}>Complete goal</Button>}
-                <ConfirmButton confirmLabel="Remove goal" message={`Remove “${g.label}”? Progress on it is lost.`} onConfirm={() => onRemove(g.id)}>Remove</ConfirmButton>
-                <span className="shrink-0 text-[12.5px] text-text-muted w-28 text-right">
-                  <span className="font-mono tabular-nums text-text">{Math.min(done, g.target)}</span>/<span className="font-mono tabular-nums">{g.target}</span> {UNIT[g.type]}
+                <span className="shrink-0 text-[13px] tabular-nums text-text-muted">
+                  <span className="text-text">{Math.min(done, g.target)}</span>/{g.target} {UNIT[g.type]}
                 </span>
+                <ConfirmButton className="!px-0 w-8 -mr-2" confirmLabel="Remove goal" message={`Remove “${g.label}”? Progress on it is lost.`} onConfirm={() => onRemove(g.id)}><IconClose size={12} /><span className="sr-only">Remove {g.label}</span></ConfirmButton>
               </div>
-              <div className="mt-2.5 h-1.5 rounded-full bg-text/10 overflow-hidden">
+              <div className="mt-1.5 h-1.5 rounded-full bg-text/10 overflow-hidden">
                 <motion.div className="h-full bg-primary rounded-full" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.25, ease: EASE_OUT }} />
               </div>
             </li>

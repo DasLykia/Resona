@@ -10,6 +10,7 @@ export interface MonthRecap {
   endMedian: number | null;   // ...and of its last few
   startBrightness: number | null; // same for the resonance estimate
   endBrightness: number | null;
+  medians: number[];          // every session's median in order, for the month's little chart
 }
 
 const SAMPLE = 3; // sessions averaged at each end, so one odd session doesn't decide it
@@ -40,6 +41,7 @@ export const monthRecaps = (sessions: RecapSession[], secondsByDay: Record<strin
       sessions: inMonth.length,
       daysTrained: days.length,
       startMedian, endMedian, startBrightness, endBrightness,
+      medians: inMonth.flatMap(s => (s.median === null ? [] : [s.median])),
     };
   });
 };

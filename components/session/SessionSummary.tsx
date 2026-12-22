@@ -57,8 +57,8 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
   const finish = () => { if (note !== (session.notes ?? '')) onNote(note); onDone(); };
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="max-w-[760px] mx-auto my-[6vh] glass rounded-[32px] p-8">
+    <div className="h-full overflow-y-auto flex p-6 pt-12">
+      <div className="w-full max-w-[760px] m-auto glass rounded-[32px] p-8">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">Session complete</h1>
           {badge && (
@@ -172,8 +172,10 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
             {xpGained > 0 && <>+<span className="font-mono tabular-nums">{xpGained}</span> XP</>}
             {levelUpTo && <> · <span className="text-primary">Level {levelUpTo} reached</span></>}
           </span>
-          {onCompare && <Button variant="secondary" size="lg" onClick={() => { finish(); onCompare(); }}>Hear it against your first</Button>}
-          <Button size="lg" onClick={finish}>Done</Button>
+          <span className="flex gap-2">
+            {onCompare && <Button variant="secondary" size="lg" onClick={() => { finish(); onCompare(); }}>Hear it against your first</Button>}
+            <Button size="lg" onClick={finish}>Done</Button>
+          </span>
         </div>
       </div>
     </div>
