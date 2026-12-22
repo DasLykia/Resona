@@ -123,17 +123,25 @@ Other scripts:
 
 | Command | What it does |
 | --- | --- |
+| `npm run format` | Formats the code with Prettier |
+| `npm run check` | Checks the types and runs the tests |
 | `npm run build` | Builds the interface into `dist/` |
 | `npm run pack:win` | Builds and packages an unpacked app in `Releases/win-unpacked/` |
 | `npm run make:release` | Turns the packaged app into a Velopack release (installer, full and delta packages) in `Releases/` |
 
 Releases need the [Velopack CLI](https://docs.velopack.io/) (`dotnet tool install -g vpk`). Set the date version in `package.json`, run `npm run pack:win` and `npm run make:release`, and upload the files from `Releases/` to a GitHub release with the same tag.
 
-The pure logic in `services/` has small self-tests that run without a test framework:
+Run `npm run format` and `npm run check` before you commit.
 
-```sh
-node --experimental-strip-types services/routines.selftest.ts
-```
+### Where things are
+
+| Folder | What's in it |
+| --- | --- |
+| `App.tsx` | Puts the pages, the session and the shared data together |
+| `components/` | The interface, one folder per page (`today`, `progress`, `routines`, `session`, `settings`) plus `shell` and `onboarding`. Shared parts like buttons are at the top level |
+| `hooks/` | App state and behavior: loading and saving, a training session, undo, updates, reminders |
+| `services/` | Logic without any interface: pitch, streaks, levels, backups, storage. Tests sit next to the code as `*.selftest.ts` |
+| `electron/` | The desktop side: window, tray, reminders, files and updates |
 
 ### Built with
 
