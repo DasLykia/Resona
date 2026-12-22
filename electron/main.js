@@ -1,10 +1,11 @@
 import { VelopackApp, UpdateManager } from 'velopack';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, screen, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, screen, shell, Tray } from "electron";
 import fs from "fs/promises";
 import path from "path";
 import { spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 import Store from "electron-store";
+import { registerAutoBackup } from "./autoBackup.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -168,6 +169,18 @@ ipcMain.handle("export:write", async (event, name, data) => {
   // Never overwrite: "name (2).wav", "name (3).wav", ...
   for (let i = 2; await fs.access(target).then(() => true, () => false); i++) target = path.join(exportDir, `${stem} (${i})${ext}`);
   await fs.writeFile(target, Buffer.from(data));
+});
+
+// --- Automatic backups ---
+// Settings › Backup. The folder is picked here and kept in the store, so the page can't point it anywhere else
+const backupDir = () => store.get("backupDir") || path.join(app.getPath("documents"), "Resona backups");
+registerAutoBackup(ipcMain, {
+  getDir: backupDir,
+  chooseDir: async () => {
+    const r = await dialog.showOpenDialog(win, { title: "Save automatic backups to", defaultPath: backupDir(), properties: ["openDirectory", "createDirectory"] });
+    if (!r.canceled) store.set("backupDir", r.filePaths[0]);
+  },
+  openDir: (dir) => shell.openPath(dir),
 });
 
 // --- Background: tray, start with Windows, training reminder ---

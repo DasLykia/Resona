@@ -98,6 +98,9 @@ export interface Achievement {
 
 export type ColorTheme = 'violet' | 'emerald' | 'rose' | 'amber' | 'blue' | 'midnight' | 'neon' | 'custom';
 
+// everyDays 0 = off; keepDays 0 = never delete old ones
+export interface AutoBackup { everyDays: number; keepDays: number; recordings: boolean }
+
 export interface AppSettings {
   userName: string;
   trainingDays: number[];
@@ -119,6 +122,8 @@ export interface AppSettings {
   openAtLogin?: boolean;
   keepInTray?: boolean;
   reminder?: { on: boolean; time: string }; // "HH:MM", on days the week plan has a routine
+
+  autoBackup?: AutoBackup; // unset = off
 
   // First-launch setup and page hints
   setupDone?: boolean;

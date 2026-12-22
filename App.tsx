@@ -40,6 +40,7 @@ import { checksOf, MIN_CHECK_SECONDS, VOICE_CHECK_TEXT, voiceCheckDue } from './
 import { RecentSessions } from './components/today/RecentSessions';
 import { useWide } from './components/useWide';
 import { PageHint } from './components/PageHint';
+import { backupProblem, runAutoBackup } from './services/backup';
 import { Setup, SetupResult } from './components/onboarding/Setup';
 import { Tour, TourStep } from './components/onboarding/Tour';
 import { SettingsView } from './components/settings/SettingsView';
@@ -864,6 +865,25 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   useEffect(() => {
       document.querySelectorAll<HTMLElement>('nav[aria-label="Main"], main').forEach(el => { el.inert = covered; });
   }, [covered]);
+  // Automatic backup: looks shortly after opening and every hour, never during a session. Nothing changes while Resona is closed,
+  // so a backup that fell due then is made the next time it opens. Skipped when the sessions couldn't be loaded.
+  const auto = settings.autoBackup;
+  const [backupRun, setBackupRun] = useState<{ at: number; problem: string | null }>({ at: 0, problem: null });
+  const [folderPicks, setFolderPicks] = useState(0); // a newly chosen folder is tried right away
+  const mayBackUp = !!auto?.everyDays && !loadFailed && !inSession && !covered;
+  useEffect(() => {
+      if (!mayBackUp || !auto) return;
+      const check = () => runAutoBackup(auto).then(saved => {
+          if (saved) { setBackupRun({ at: Date.now(), problem: null }); setStatusMessage('Backup saved'); }
+      }, e => {
+          console.error('Automatic backup failed', e);
+          setBackupRun({ at: Date.now(), problem: backupProblem(e) });
+          setStatusMessage('Automatic backup failed. See Settings › Backup');
+      });
+      const first = window.setTimeout(check, 4000), hourly = window.setInterval(check, 3600_000);
+      return () => { clearTimeout(first); clearInterval(hourly); };
+  }, [mayBackUp, auto?.everyDays, auto?.keepDays, auto?.recordings, folderPicks]);
+
   const endSetupTest = () => { audioService.close(); setSetupTest(false); setTour('test'); };
   const endTour = (completed: boolean) => {
       if (tour === 'test') setStatusMessage('Test finished. Your settings are unchanged.');
@@ -1393,6 +1413,8 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       <SettingsView settings={settings} update={(patch) => setSettings(s => ({ ...s, ...patch }))} stats={stats}
         appVersion={appVersion} onReset={handleResetApp} onInstallUpdate={installUpdate}
         onShowHintsAgain={() => { setSettings(s => ({ ...s, dismissedHints: [] })); setStatusMessage('Page hints will show again'); }}
+        backupRun={backupRun}
+        onBackupFolder={() => { setBackupRun({ at: Date.now(), problem: null }); setFolderPicks(n => n + 1); }}
         onTour={() => setTour('replay')}
         onTestSetup={testBuild ? () => { setTestGain(1); setSetupTest(true); } : undefined}
         onOpenWeekPlan={() => navigate({ section: 'routines', sub: '' })}

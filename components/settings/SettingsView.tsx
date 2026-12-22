@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { UpdateInfo } from 'velopack';
-import type { AppSettings, ColorTheme, UserStats } from '../../types';
+import type { AppSettings, AutoBackup, ColorTheme, UserStats } from '../../types';
+import type { BackupInfo } from '../../electron';
 import { THEMES } from '../../constants';
 import { AudioService } from '../../services/audio';
 import { Button } from '../Button';
@@ -10,7 +11,7 @@ import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
 import { ColorPicker } from '../ColorPicker';
 import { GroupBadge } from '../Badges';
-import { applyBackup, createBackup, ParsedBackup, readBackup, summarize } from '../../services/backup';
+import { applyBackup, backupProblem, createBackup, ParsedBackup, readBackup, summarize } from '../../services/backup';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const FULL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -85,13 +86,15 @@ interface SettingsViewProps {
   onInstallUpdate: (u: UpdateInfo) => void;
   onShowHintsAgain: () => void;
   onTour: () => void;
+  backupRun: { at: number; problem: string | null }; // the last automatic backup since Resona opened
+  onBackupFolder: () => void;
   onTestSetup?: () => void; // only given in builds that aren't installed
   onOpenWeekPlan: () => void;
   recordingCount: number;
   onExportAll: () => Promise<string | null>; // result line, or null when cancelled
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, stats, appVersion, onReset, onInstallUpdate, onShowHintsAgain, onTour, onTestSetup, onOpenWeekPlan, recordingCount, onExportAll }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, stats, appVersion, onReset, onInstallUpdate, onShowHintsAgain, backupRun, onBackupFolder, onTour, onTestSetup, onOpenWeekPlan, recordingCount, onExportAll }) => {
   const [exportState, setExportState] = useState<{ busy: boolean; result: string | null }>({ busy: false, result: null });
   const exportAll = async () => {
     setExportState({ busy: true, result: null });
@@ -209,7 +212,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, st
       </Group>
 
       <Group id="backup" title="Backup">
-        <BackupRows />
+        <BackupRows>
+          <AutoBackupRows auto={settings.autoBackup ?? { everyDays: 0, keepDays: 0, recordings: true }} run={backupRun} onFolder={onBackupFolder} onChange={autoBackup => update({ autoBackup })} />
+        </BackupRows>
       </Group>
 
       <Group id="updates" title="Updates">
@@ -309,8 +314,46 @@ export const TrainingDaysPicker: React.FC<{ days: number[]; onChange: (days: num
 
 const plural = (n: number, w: string) => <><span className="font-mono tabular-nums">{n}</span> {n === 1 ? w : `${w}s`}</>;
 
+// Optional: a backup into a folder every so often, and old ones cleared away. The main process does the writing.
+const AutoBackupRows: React.FC<{ auto: AutoBackup; run: { at: number; problem: string | null }; onFolder: () => void; onChange: (a: AutoBackup) => void }> = ({ auto, run, onFolder, onChange }) => {
+  const files = window.resonaFiles;
+  const on = auto.everyDays > 0;
+  const [info, setInfo] = useState<BackupInfo | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const load = () => files?.backupInfo?.(auto.everyDays).then(i => { setInfo(i); setProblem(null); }, e => setProblem(backupProblem(e)));
+  useEffect(() => { if (on) load(); }, [on, auto.everyDays, run.at]);
+  if (!files?.backupInfo) return <Row label="Automatic backup" hint="Only works in the installed app."><></></Row>;
+  const failed = run.problem ?? problem;
+  return (
+    <>
+      <Row label="Automatic backup" hint={!on ? 'Saves a backup by itself while Resona is open.'
+        : failed ? <span className="text-danger">{failed}</span>
+        : info?.last ? <>Last one: {new Date(`${info.last.day}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}, {(info.last.bytes / 1e6).toFixed(1)} MB. {plural(info.count, 'backup')} kept.</>
+        : 'The first one is saved in a moment.'}>
+        <Segmented label="Automatic backup" value={String(auto.everyDays)} onChange={v => onChange({ ...auto, everyDays: Number(v) })}
+          options={[{ value: '0', label: 'Off' }, { value: '1', label: 'Daily' }, { value: '7', label: 'Weekly' }, { value: '30', label: 'Monthly' }]} />
+      </Row>
+      {on && (
+        <>
+          <Row label="Delete old backups" hint="Automatic backups older than this are deleted for good once a new one is saved. The newest one always stays, and so do backups you made yourself.">
+            <Segmented label="Delete old backups" value={String(auto.keepDays)} onChange={v => onChange({ ...auto, keepDays: Number(v) })}
+              options={[{ value: '0', label: 'Never' }, { value: '14', label: '2 weeks' }, { value: '30', label: '1 month' }, { value: '90', label: '3 months' }]} />
+          </Row>
+          <Row label="Recordings in automatic backups" hint="Without them the files are much smaller, but your recordings exist only on this computer.">
+            <Switch label="Recordings in automatic backups" checked={auto.recordings} onChange={recordings => onChange({ ...auto, recordings })} />
+          </Row>
+          <Row label="Backup folder" hint={info && <span className="break-all">{info.dir}</span>}>
+            <Button variant="ghost" size="sm" onClick={() => files.openBackupFolder().catch(e => setProblem(backupProblem(e)))}>Open</Button>
+            <Button variant="secondary" size="sm" onClick={() => files.chooseBackupFolder().then(onFolder)}>Change…</Button>
+          </Row>
+        </>
+      )}
+    </>
+  );
+};
+
 // Back up to one .resona file; restore replaces everything here after an inline confirm
-const BackupRows: React.FC = () => {
+const BackupRows: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [withAudio, setWithAudio] = useState(true);
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<React.ReactNode>(null);
@@ -346,6 +389,7 @@ const BackupRows: React.FC = () => {
         </label>
         <Button variant="secondary" size="sm" onClick={backUp} isLoading={busy}>Back up</Button>
       </Row>
+      {children}
       <Row label="Restore from backup" hint={restore && 'error' in restore ? <span className="text-danger">{restore.error}</span> : 'Replaces everything on this computer with a backup file.'}>
         <input ref={fileInput} type="file" accept=".resona" className="hidden" onChange={e => choose(e.target.files?.[0])} />
         <Button variant="secondary" size="sm" onClick={() => fileInput.current?.click()}>Choose file…</Button>

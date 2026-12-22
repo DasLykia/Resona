@@ -26,4 +26,10 @@ contextBridge.exposeInMainWorld("resonaWindow", {
 contextBridge.exposeInMainWorld("resonaFiles", {
     chooseExportFolder: () => ipcRenderer.invoke("export:choose-folder"),
     writeExport: (name, data) => ipcRenderer.invoke("export:write", name, data),
+    backupInfo: (everyDays) => ipcRenderer.invoke("backup:info", everyDays),
+    chooseBackupFolder: () => ipcRenderer.invoke("backup:choose-folder"),
+    openBackupFolder: () => ipcRenderer.invoke("backup:open-folder"),
+    beginBackup: () => ipcRenderer.invoke("backup:begin"),
+    appendBackup: (data) => ipcRenderer.invoke("backup:append", data),
+    finishBackup: (bytes, keepDays) => ipcRenderer.invoke("backup:finish", bytes, keepDays),
 });

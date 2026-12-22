@@ -19,6 +19,8 @@ export interface BackgroundConfig {
   skip: string[]; // YYYY-MM-DD: rest and time-off days, and today once trained
 }
 
+export interface BackupInfo { dir: string; last: { day: string; bytes: number } | null; count: number; due: boolean }
+
 declare global {
   interface Window {
     velopackApi: IVelopackAPI;
@@ -36,6 +38,16 @@ declare global {
       onCloseRequested: (cb: () => void) => () => void;
       onGo: (cb: (to: { section: 'today' }) => void) => () => void;
     };
-    resonaFiles?: { chooseExportFolder: () => Promise<string | null>; writeExport: (name: string, data: ArrayBuffer) => Promise<void> };
+    resonaFiles?: {
+      chooseExportFolder: () => Promise<string | null>;
+      writeExport: (name: string, data: ArrayBuffer) => Promise<void>;
+      // Automatic backups: begin, append in pieces, finish; finishing deletes backups older than keepDays (0 = keep all)
+      backupInfo: (everyDays: number) => Promise<BackupInfo>;
+      chooseBackupFolder: () => Promise<void>;
+      openBackupFolder: () => Promise<void>;
+      beginBackup: () => Promise<void>;
+      appendBackup: (data: ArrayBuffer) => Promise<void>;
+      finishBackup: (bytes: number, keepDays: number) => Promise<{ deleted: number }>;
+    };
   }
 }

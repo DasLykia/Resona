@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '../constants';
-import { TrainingSession } from '../types';
+import { AutoBackup, TrainingSession } from '../types';
 import { clearAllAudioBlobs, getAudioBlob, listAudioIds, readSessions, replaceSessions, saveAudioBlob } from './storage';
 import { packBackup, unpackBackup, BackupHeader } from './backupFormat';
 
@@ -8,8 +8,8 @@ const KEYS = Object.values(STORAGE_KEYS);
 const sessionsOf = (b: ParsedBackup): TrainingSession[] =>
   b.header.version === 1 ? JSON.parse(b.header.storage[STORAGE_KEYS.SESSIONS] ?? '[]') : b.sessions as TrainingSession[];
 
-// Saves settings, stats, goals and sessions (and optionally every recording) as one .resona file
-export const createBackup = async (includeRecordings: boolean) => {
+// Settings, stats, goals and sessions (and optionally every recording) as one .resona file
+const buildBackup = async (includeRecordings: boolean) => {
   const storage: Record<string, string> = {};
   for (const k of KEYS) { if (k === STORAGE_KEYS.SESSIONS) continue; const v = localStorage.getItem(k); if (v !== null) storage[k] = v; }
   const sessions = (await readSessions()).map(s => new Blob([JSON.stringify(s)]));
@@ -21,13 +21,38 @@ export const createBackup = async (includeRecordings: boolean) => {
     }
   }
   const file = packBackup({ version: 2, createdAt: Date.now(), includesRecordings: includeRecordings, storage, sessions: sessions.map(s => s.size), recordings }, blobs);
+  return { file, sessions: sessions.length, recordings: recordings.length };
+};
+
+export const createBackup = async (includeRecordings: boolean) => {
+  const { file, sessions, recordings } = await buildBackup(includeRecordings);
   const d = new Date(), p = (n: number) => String(n).padStart(2, '0');
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url; a.download = `Resona backup ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.resona`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return { sessions: sessions.length, recordings: recordings.length, bytes: file.size };
+  return { sessions, recordings, bytes: file.size };
 };
+
+const PIECE = 8_000_000; // recordings can add up to gigabytes, so the file goes to disk in pieces
+let running = false;
+// Writes a backup into the chosen folder if one is due. True if it did. Throws if it couldn't; older backups stay then.
+export const runAutoBackup = async ({ everyDays, keepDays, recordings }: AutoBackup) => {
+  const files = window.resonaFiles;
+  if (!files?.backupInfo || !everyDays || running) return false;
+  running = true;
+  try {
+    if (!(await files.backupInfo(everyDays)).due) return false;
+    const { file, sessions } = await buildBackup(recordings);
+    await files.beginBackup();
+    for (let at = 0; at < file.size; at += PIECE) await files.appendBackup(await file.slice(at, at + PIECE).arrayBuffer());
+    // An empty Resona must never push out backups that still have sessions
+    await files.finishBackup(file.size, sessions ? keepDays : 0);
+    return true;
+  } finally { running = false; }
+};
+export const backupProblem = (e: unknown) =>
+  /ENOSPC/.test(String(e)) ? 'There isn’t enough free space for the backup.' : 'The backup folder can’t be used right now. Is the drive connected?';
 
 export type ParsedBackup = Awaited<ReturnType<typeof unpackBackup>>;
 export const readBackup = async (file: File) => {
