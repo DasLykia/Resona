@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.png" alt="Resona logo" width="112" height="112">
+  <img src="assets/logo.svg" alt="Resona logo" width="112" height="112">
 </p>
 
 <h1 align="center">Resona</h1>

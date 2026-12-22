@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Resona logo. The app icon in build/ is made from this one and from build/icon-small.svg -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#363d4b" />
+      <stop offset="1" stop-color="#171a22" />
+    </linearGradient>
+    <linearGradient id="stripes" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1024">
+      <stop offset="0.4102" stop-color="#5bcefa" />
+      <stop offset="0.4102" stop-color="#fff" />
+      <stop offset="0.5898" stop-color="#fff" />
+      <stop offset="0.5898" stop-color="#f5a9b8" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M630.5 48C730 48 779.7 48 833.3 64.9C891.7 86.2 937.8 132.3 959.1 190.7C976 244.3 976 294 976 393.5L976 630.5C976 730 976 779.7 959.1 833.3C937.8 891.7 891.7 937.8 833.3 959.1C779.7 976 730 976 630.5 976L393.5 976C294 976 244.3 976 190.7 959.1C132.3 937.8 86.2 891.7 64.9 833.3C48 779.7 48 730 48 630.5L48 393.5C48 294 48 244.3 64.9 190.7C86.2 132.3 132.3 86.2 190.7 64.9C244.3 48 294 48 393.5 48Z" />
+  <path fill="none" stroke="url(#stripes)" stroke-width="84" stroke-linecap="round" d="M156 512L178.3 512A80 80 0 0 0 256.3 449.9L280.3 345.3A64 64 0 0 1 406.1 351.3L448.5 676.3A64 64 0 0 0 575.5 676.3L617.9 351.3A64 64 0 0 1 743.7 345.3L767.7 449.9A80 80 0 0 0 845.7 512L868 512" />
+</svg>

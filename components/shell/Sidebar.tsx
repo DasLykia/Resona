@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo.svg';
 import { plural } from '../../services/text';
 import {
   IconFlame,
@@ -118,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           alt=""
           width={36}
           height={36}
-          className="w-9 h-9 rounded-[10px]"
+          className="w-9 h-9"
           draggable={false}
         />
         <span className="text-[18px] font-bold tracking-[-0.02em]">Resona</span>

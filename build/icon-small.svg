@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Bolder and closer to the edge, for icon sizes up to 32 pixels -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#363d4b" />
+      <stop offset="1" stop-color="#171a22" />
+    </linearGradient>
+    <linearGradient id="stripes" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1024">
+      <stop offset="0.4043" stop-color="#5bcefa" />
+      <stop offset="0.4043" stop-color="#fff" />
+      <stop offset="0.6035" stop-color="#fff" />
+      <stop offset="0.6035" stop-color="#f5a9b8" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M657.3 12C759.5 12 810.5 12 865.5 29.4C925.5 51.2 972.8 98.5 994.6 158.5C1012 213.5 1012 264.5 1012 366.7L1012 657.3C1012 759.5 1012 810.5 994.6 865.5C972.8 925.5 925.5 972.8 865.5 994.6C810.5 1012 759.5 1012 657.3 1012L366.7 1012C264.5 1012 213.5 1012 158.5 994.6C98.5 972.8 51.2 925.5 29.4 865.5C12 810.5 12 759.5 12 657.3L12 366.7C12 264.5 12 213.5 29.4 158.5C51.2 98.5 98.5 51.2 158.5 29.4C213.5 12 264.5 12 366.7 12Z" />
+  <path fill="none" stroke="url(#stripes)" stroke-width="120" stroke-linecap="round" d="M114 512L150.3 512A50 50 0 0 0 199 473.3L231.2 335.3A80 80 0 0 1 388.5 343.3L432.6 688.2A80 80 0 0 0 591.4 688.2L635.5 343.3A80 80 0 0 1 792.8 335.3L825 473.3A50 50 0 0 0 873.7 512L910 512" />
+</svg>

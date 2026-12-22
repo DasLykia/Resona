@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo.svg';
 import { Button } from '../Button';
 import type { Route } from '../shell/Sidebar';
 import { placeCard, type Box } from '../../services/tourPlacement';
@@ -144,7 +144,7 @@ export const Tour: React.FC<TourProps> = ({ steps, onGo, onEnd }) => {
             alt=""
             width={52}
             height={52}
-            className="mb-4 w-[52px] h-[52px] rounded-[14px]"
+            className="mb-4 w-[52px] h-[52px]"
             draggable={false}
           />
         )}
