@@ -41,6 +41,7 @@ import { RecentSessions } from './components/today/RecentSessions';
 import { useWide } from './components/useWide';
 import { PageHint } from './components/PageHint';
 import { Setup, SetupResult } from './components/onboarding/Setup';
+import { Tour, TourStep } from './components/onboarding/Tour';
 import { SettingsView } from './components/settings/SettingsView';
 import { CommandMenu, Command, matches } from './components/CommandMenu';
 import { computePitchStats, rangeAround, rangeCenter, strainFromEffort, STRAIN_LABELS } from './services/pitchStats';
@@ -846,8 +847,29 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
           }
           const targetRange = r.range ?? s.targetRange;
           const weekPlan = planFromDays(r.trainingDays, activeRoutineId);
-          return { ...s, routines, activeRoutineId, targetRange, targetPitch: rangeCenter(targetRange), weekPlan, trainingDays: daysFromPlan(weekPlan), todayOverride: undefined, setupDone: true };
+          return { ...s, routines, activeRoutineId, targetRange, targetPitch: rangeCenter(targetRange), weekPlan, trainingDays: daysFromPlan(weekPlan), todayOverride: undefined, setupDone: true, tourPending: true };
       });
+      navigate({ section: 'today', sub: '' });
+  };
+
+  // The tour runs after the setup, and again from Settings. 'test' is the test build's dry run: setup and tour without saving anything
+  const [tour, setTour] = useState<'replay' | 'test' | null>(null);
+  const [setupTest, setSetupTest] = useState(false);
+  const [testGain, setTestGain] = useState(1);
+  const showSetup = (!settings.setupDone || setupTest) && !inSession;
+  const showTour = (!!settings.tourPending || !!tour) && !showSetup && !inSession;
+  const testBuild = !window.velopackApi || appVersion === 'Not Installed'; // what the main process answers when Velopack didn't install this copy
+  // During setup and tour the app behind can't be used, not with Tab either
+  const covered = showSetup || showTour;
+  useEffect(() => {
+      document.querySelectorAll<HTMLElement>('nav[aria-label="Main"], main').forEach(el => { el.inert = covered; });
+  }, [covered]);
+  const endSetupTest = () => { audioService.close(); setSetupTest(false); setTour('test'); };
+  const endTour = (completed: boolean) => {
+      if (tour === 'test') setStatusMessage('Test finished. Your settings are unchanged.');
+      // Someone who took the whole tour has read what the page hints say
+      else setSettings(s => ({ ...s, tourPending: undefined, dismissedHints: completed ? [...new Set([...(s.dismissedHints || []), 'today', 'progress', 'routines-week', 'settings'])] : s.dismissedHints }));
+      setTour(null);
       navigate({ section: 'today', sub: '' });
   };
 
@@ -877,7 +899,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   // One-line explanations, shown until dismissed (Settings › Appearance can bring them back)
   const showHint = (k: string) => !(settings.dismissedHints || []).includes(k);
   const dismissHint = (k: string) => setSettings(s => ({ ...s, dismissedHints: [...(s.dismissedHints || []), k] }));
-  const hint = (k: string, text: string) => ({ show: showHint(k), onDismiss: () => dismissHint(k), text });
+  const hint = (k: string, text: string) => ({ show: showHint(k) && !showTour, onDismiss: () => dismissHint(k), text });
 
   const trendPoints: TrendPoint[] = useMemo(() => {
       const live: TrendPoint[] = training.map(s => {
@@ -921,7 +943,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
 
   // The hero card: what today holds and the one big Start button, tinted in the accent like a One UI widget
   const todayStart = restToday ? (
-    <section className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
+    <section data-tour="start" className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
       <div className="min-w-0">
       <h2 className="text-[28px] font-bold tracking-[-0.025em] leading-tight">{markedOffToday ? 'Time off today' : 'Rest day'}</h2>
       <p className="mt-1.5 text-[14px] text-text-muted max-w-[46ch]">{markedOffToday ? 'Today is marked as a rest day, so your streak waits for you.' : 'Resting is part of training, and it never breaks your streak.'}
@@ -930,7 +952,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       <Button variant="secondary" size="lg" className="shrink-0" onClick={() => setTrainAnyway(true)}>Train anyway</Button>
     </section>
   ) : (
-    <section className="glass hero-tint rounded-3xl p-6">
+    <section data-tour="start" className="glass hero-tint rounded-3xl p-6">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         <RoutinePicker routines={settings.routines} activeId={activeRoutineOf(settings).id}
@@ -1015,7 +1037,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     </div>
   );
   const voiceCheckRow = (
-    <div className="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-text/[0.04]">
+    <div data-tour="voice-check" className="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-text/[0.04]">
       <p className="text-[13px] leading-relaxed text-text-muted"><span className="block text-[13.5px] font-semibold text-text">Weekly voice check</span>
         {checks.length ? <>Last one {new Date(checks.at(-1)!.startTime).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}. Same text every time, so you compare like with like.</> : 'The same short text every week, so you compare like with like.'}</p>
       <Button variant="secondary" size="sm" onClick={startVoiceCheck}>Start</Button>
@@ -1081,11 +1103,11 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
           {todayStart}
           {/* One note at a time: health first, then the recap (first week of a month only), then the voice check */}
           {strainNote || recapNote || voiceCheckNote}
-          <Card>
+          <div data-tour="week" className="rounded-3xl"><Card>
             <ThisWeek secondsByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
               trained={weekTrained} planned={weekPlanned} minutes={weekMinutes}
               onToggleRest={toggleRestDay} onTimeOff={markTimeOff} />
-          </Card>
+          </Card></div>
           {todayVoice}
         </div>
         <div className="flex flex-col gap-5 min-w-0">
@@ -1371,6 +1393,8 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       <SettingsView settings={settings} update={(patch) => setSettings(s => ({ ...s, ...patch }))} stats={stats}
         appVersion={appVersion} onReset={handleResetApp} onInstallUpdate={installUpdate}
         onShowHintsAgain={() => { setSettings(s => ({ ...s, dismissedHints: [] })); setStatusMessage('Page hints will show again'); }}
+        onTour={() => setTour('replay')}
+        onTestSetup={testBuild ? () => { setTestGain(1); setSetupTest(true); } : undefined}
         onOpenWeekPlan={() => navigate({ section: 'routines', sub: '' })}
         recordingCount={exportItems().length} onExportAll={handleExportAll} />
     </PageFrame>
@@ -1381,6 +1405,30 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     : route.section === 'progress' ? progressPage
     : route.section === 'routines' ? routinePage
     : settingsPage;
+
+  const tourSteps: TourStep[] = [
+      { go: { section: 'today', sub: '' }, title: 'Take a look around',
+        text: <p>Resona listens while you practise and shows how your voice changes over the weeks. Here’s a one-minute look at where everything is.</p> },
+      { go: { section: 'today', sub: '' }, target: 'start', title: 'Start training here',
+        text: <>{restToday && <p>Today is a rest day. On training days, <b>Start session</b> is here.</p>}
+          <p>{!restToday && <><b>Start session</b> runs today’s routine. </>}First comes a quick microphone check, then each exercise with its timer and your pitch live, and a summary at the end.</p>
+          <p><b>Free session</b> is the same without exercises.</p></> },
+      { go: { section: 'today', sub: '' }, target: 'week', title: 'Your week',
+        text: <p>Which days are planned and which you’ve trained. Need a break? Click a day to mark it as rest. Rest never breaks your streak.</p> },
+      { go: { section: 'progress', sub: 'overview' }, target: 'tabs', title: 'See how your voice changes',
+        text: <><p><b>Overview</b>: your pitch over time, target range, goals and calendar.</p><p><b>Then and now</b>: play an early recording against a recent one.</p>
+          <p><b>Sessions</b>: every session with its recording and notes.</p><p><b>Journey</b>: month by month.</p></> },
+      { go: { section: 'progress', sub: 'compare' }, target: 'voice-check', title: 'A voice check each week',
+        text: <p>Read the same short text once a week, about 30 seconds. It’s the clearest way to hear the difference later. Today reminds you when it’s time.</p> },
+      { go: { section: 'routines', sub: activeRoutineOf(settings).id }, target: 'exercise', title: 'Change your exercises',
+        text: <><p>Click an exercise to change its name, length or instructions, and drag it to reorder.</p>{settings.enableRecording && <p>The microphone symbol leaves an exercise out of the recording.</p>}</> },
+      { go: { section: 'routines', sub: '' }, target: 'week-plan', title: 'Plan your days',
+        text: <p>Pick a routine for each day. Days set to Rest are free, and Today always shows the right one.</p> },
+      { go: { section: 'settings', sub: '' }, target: 'nav-settings', title: 'Make it yours',
+        text: <><p>Your name, colors, microphone and a training reminder are in Settings.</p><p>Everything stays on this computer, so save a <b>backup</b> there now and then.</p></> },
+      { go: { section: 'today', sub: '' }, target: 'search', title: 'Can’t find something?',
+        text: <p>Search opens any page, routine or session. <b>Ctrl K</b> does the same. You can take this tour again in Settings.</p> },
+  ];
 
   // --- COMMAND MENU (Ctrl+K) ---
   const todayKey = getLocalISODate();
@@ -1400,6 +1448,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
           id: 'rest-today', group: 'Today', label: stats.sickDays[todayKey] ? 'Unmark today as a rest day' : 'Mark today as a rest day',
           keywords: 'sick rest streak', run: () => toggleRestDay(todayKey),
       }]),
+      { id: 'tour', group: 'Help', label: 'Take the tour', keywords: 'help onboarding introduction how', run: () => setTour('replay') },
       ...(['system', 'light', 'dark'] as const).filter(t => t !== settings.theme).map(t => ({
           id: `theme-${t}`, group: 'Appearance', label: t === 'system' ? 'Follow Windows light or dark' : `Use ${t} mode`,
           keywords: 'theme color mode appearance', run: () => setSettings(s => ({ ...s, theme: t })),
@@ -1416,18 +1465,18 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       const onKey = (e: KeyboardEvent) => {
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
               e.preventDefault();
-              if (appState === AppState.IDLE) setShowCommands(o => !o); // not during a session
+              if (appState === AppState.IDLE && !showSetup && !showTour) setShowCommands(o => !o); // not during a session
           }
       };
       window.addEventListener('keydown', onKey);
       return () => window.removeEventListener('keydown', onKey);
-  }, [appState]);
+  }, [appState, showSetup, showTour]);
 
   return (
     <MotionConfig reducedMotion="user">
     {/* Sidebar flush on the left from the very top; the title bar is a thin drag strip laid over everything */}
     <div className="h-full relative flex flex-col text-text bg-background">
-      <TitleBar status={titleStatus} />
+      <TitleBar status={titleStatus} onDark={showTour} />
 
       <div className="flex-1 flex min-h-0 relative">
         <Sidebar
@@ -1495,7 +1544,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
 
         {/* First launch (and once after updating from 1.0.5): three steps that set things up */}
         <AnimatePresence>
-          {!settings.setupDone && !inSession && (
+          {showSetup && (
             <motion.div
               className="absolute inset-0 z-40 bg-background"
               initial={{ opacity: 0 }}
@@ -1503,18 +1552,19 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
               exit={{ opacity: 0, scale: 0.985, transition: { duration: 0.18, ease: EASE_OUT } }}
             >
               <Setup
-                isUpdate={sessions.length > 0 || stats.totalSessions > 0}
+                isUpdate={!setupTest && (sessions.length > 0 || stats.totalSessions > 0)}
                 currentRange={settings.targetRange}
-                trainingDays={settings.trainingDays}
+                trainingDays={setupTest ? [] : settings.trainingDays}
                 deviceId={settings.inputDeviceId}
-                gain={settings.micGain}
-                setGain={(g) => setSettings(s => ({ ...s, micGain: g }))}
-                onFinish={finishSetup}
-                onSkip={() => { audioService.close(); setSettings(s => ({ ...s, setupDone: true })); }}
+                gain={setupTest ? testGain : settings.micGain}
+                setGain={setupTest ? setTestGain : (g) => setSettings(s => ({ ...s, micGain: g }))}
+                onFinish={setupTest ? endSetupTest : finishSetup}
+                onSkip={setupTest ? endSetupTest : () => { audioService.close(); setSettings(s => ({ ...s, setupDone: true, tourPending: true })); }}
               />
             </motion.div>
           )}
         </AnimatePresence>
+        <AnimatePresence>{showTour && <Tour key={tour ?? 'first'} steps={tourSteps} onGo={navigate} onEnd={endTour} />}</AnimatePresence>
       </div>
 
       <Modal isOpen={askClose} onClose={() => setAskClose(false)} title="End the session?">
@@ -1592,7 +1642,7 @@ const PageFrame: React.FC<{
 
 // Tabs inside a page: One UI pill tabs, the filled pill slides between them
 const PageTabs: React.FC<{ tabs: readonly { id: string; label: string }[]; value: string; onChange: (id: string) => void }> = ({ tabs, value, onChange }) => (
-  <div role="tablist" className="inline-flex p-1 gap-1 rounded-full bg-text/[0.06]">
+  <div role="tablist" data-tour="tabs" className="inline-flex p-1 gap-1 rounded-full bg-text/[0.06]">
     {tabs.map(t => (
       <button key={t.id} role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
         className={`relative h-9 px-5 rounded-full text-[13.5px] transition-colors ${t.id === value ? 'text-on-primary font-semibold' : 'text-text-muted hover:text-text font-medium'}`}>

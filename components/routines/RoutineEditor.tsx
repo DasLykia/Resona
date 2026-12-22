@@ -111,6 +111,7 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; recordingOn: boo
 
   return (
     <Reorder.Item
+      data-tour={index === 0 ? 'exercise' : undefined}
       value={block}
       dragListener={false}
       dragControls={drag}

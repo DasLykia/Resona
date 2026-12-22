@@ -43,6 +43,7 @@ export const Setup: React.FC<SetupProps> = ({ isUpdate, currentRange, trainingDa
 
   const steps = [
     <div key="direction">
+      {!isUpdate && <p className="mb-2 text-[14px] font-semibold text-primary">Welcome to Resona</p>}
       <h1 className="text-[30px] font-bold tracking-[-0.03em] leading-tight">What are you training toward?</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-text-muted max-w-[56ch]">
         {isUpdate && 'Resona has a new look, and your sessions and recordings stay exactly as they are. '}

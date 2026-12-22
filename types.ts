@@ -122,6 +122,7 @@ export interface AppSettings {
 
   // First-launch setup and page hints
   setupDone?: boolean;
+  tourPending?: boolean; // the tour follows the setup; stays set until it is finished or skipped
   dismissedHints?: string[];
 
   // Legacy (≤1.0.5), read once for migration and no longer written by the UI

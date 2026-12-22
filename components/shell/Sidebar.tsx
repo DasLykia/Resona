@@ -42,8 +42,9 @@ interface SidebarProps {
 }
 
 // One UI navigation: rounded rows, the current one filled with a tint of the accent. The fill slides between rows.
-const Item: React.FC<{ label: string; icon: React.ReactNode; selected: boolean; onClick: () => void }> = ({ label, icon, selected, onClick }) => (
+const Item: React.FC<{ id: string; label: string; icon: React.ReactNode; selected: boolean; onClick: () => void }> = ({ id, label, icon, selected, onClick }) => (
   <button
+    data-tour={`nav-${id}`}
     onClick={onClick}
     aria-current={selected ? 'page' : undefined}
     className={`relative w-full h-11 pl-3 pr-3 flex items-center gap-3 text-left text-[14.5px] rounded-full transition-[color,transform] duration-150 ease-out active:scale-[0.97] active:duration-75
@@ -63,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenLevel, updateVersion, onUpdate, onOpenCommands,
 }) => {
   const item = (section: Section, label: string, icon: React.ReactNode) =>
-    <Item label={label} icon={icon} selected={route.section === section} onClick={() => onNavigate({ section, sub: '' })} />;
+    <Item id={section} label={label} icon={icon} selected={route.section === section} onClick={() => onNavigate({ section, sub: '' })} />;
 
   return (
     <nav
@@ -76,7 +77,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* The way into the Ctrl+K menu; the shortcut sits beside it so it can be learned */}
-      <button onClick={onOpenCommands}
+      <button data-tour="search" onClick={onOpenCommands}
         className="relative mb-4 w-full h-10 pl-4 pr-3 flex items-center gap-2.5 rounded-full text-[13.5px] text-text-muted bg-text/[0.06] hover:text-text hover:bg-text/[0.09] transition-colors active:scale-[0.98]">
         <IconSearch size={15} />
         <span className="flex-1 text-left">Search</span>
