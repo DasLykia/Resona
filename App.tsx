@@ -853,18 +853,16 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       navigate({ section: 'today', sub: '' });
   };
 
-  // The tour runs after the setup, and again from Settings. 'test' is the test build's dry run: setup and tour without saving anything
-  const [tour, setTour] = useState<'replay' | 'test' | null>(null);
-  const [setupTest, setSetupTest] = useState(false);
-  const [testGain, setTestGain] = useState(1);
-  const showSetup = (!settings.setupDone || setupTest) && !inSession;
-  const showTour = (!!settings.tourPending || !!tour) && !showSetup && !inSession;
-  const testBuild = !window.velopackApi || appVersion === 'Not Installed'; // what the main process answers when Velopack didn't install this copy
+  // The tour runs after the setup, and again from Settings
+  const [tour, setTour] = useState(false);
+  const showSetup = !settings.setupDone && !inSession;
+  const showTour = (!!settings.tourPending || tour) && !showSetup && !inSession;
   // During setup and tour the app behind can't be used, not with Tab either
   const covered = showSetup || showTour;
   useEffect(() => {
       document.querySelectorAll<HTMLElement>('nav[aria-label="Main"], main').forEach(el => { el.inert = covered; });
   }, [covered]);
+
   // Automatic backup: looks shortly after opening and every hour, never during a session. Nothing changes while Resona is closed,
   // so a backup that fell due then is made the next time it opens. Skipped when the sessions couldn't be loaded.
   const auto = settings.autoBackup;
@@ -884,12 +882,10 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       return () => { clearTimeout(first); clearInterval(hourly); };
   }, [mayBackUp, auto?.everyDays, auto?.keepDays, auto?.recordings, folderPicks]);
 
-  const endSetupTest = () => { audioService.close(); setSetupTest(false); setTour('test'); };
   const endTour = (completed: boolean) => {
-      if (tour === 'test') setStatusMessage('Test finished. Your settings are unchanged.');
       // Someone who took the whole tour has read what the page hints say
-      else setSettings(s => ({ ...s, tourPending: undefined, dismissedHints: completed ? [...new Set([...(s.dismissedHints || []), 'today', 'progress', 'routines-week', 'settings'])] : s.dismissedHints }));
-      setTour(null);
+      setSettings(s => ({ ...s, tourPending: undefined, dismissedHints: completed ? [...new Set([...(s.dismissedHints || []), 'today', 'progress', 'routines-week', 'settings'])] : s.dismissedHints }));
+      setTour(false);
       navigate({ section: 'today', sub: '' });
   };
 
@@ -1415,8 +1411,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
         onShowHintsAgain={() => { setSettings(s => ({ ...s, dismissedHints: [] })); setStatusMessage('Page hints will show again'); }}
         backupRun={backupRun}
         onBackupFolder={() => { setBackupRun({ at: Date.now(), problem: null }); setFolderPicks(n => n + 1); }}
-        onTour={() => setTour('replay')}
-        onTestSetup={testBuild ? () => { setTestGain(1); setSetupTest(true); } : undefined}
+        onTour={() => setTour(true)}
         onOpenWeekPlan={() => navigate({ section: 'routines', sub: '' })}
         recordingCount={exportItems().length} onExportAll={handleExportAll} />
     </PageFrame>
@@ -1470,7 +1465,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
           id: 'rest-today', group: 'Today', label: stats.sickDays[todayKey] ? 'Unmark today as a rest day' : 'Mark today as a rest day',
           keywords: 'sick rest streak', run: () => toggleRestDay(todayKey),
       }]),
-      { id: 'tour', group: 'Help', label: 'Take the tour', keywords: 'help onboarding introduction how', run: () => setTour('replay') },
+      { id: 'tour', group: 'Help', label: 'Take the tour', keywords: 'help onboarding introduction how', run: () => setTour(true) },
       ...(['system', 'light', 'dark'] as const).filter(t => t !== settings.theme).map(t => ({
           id: `theme-${t}`, group: 'Appearance', label: t === 'system' ? 'Follow Windows light or dark' : `Use ${t} mode`,
           keywords: 'theme color mode appearance', run: () => setSettings(s => ({ ...s, theme: t })),
@@ -1574,19 +1569,19 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
               exit={{ opacity: 0, scale: 0.985, transition: { duration: 0.18, ease: EASE_OUT } }}
             >
               <Setup
-                isUpdate={!setupTest && (sessions.length > 0 || stats.totalSessions > 0)}
+                isUpdate={sessions.length > 0 || stats.totalSessions > 0}
                 currentRange={settings.targetRange}
-                trainingDays={setupTest ? [] : settings.trainingDays}
+                trainingDays={settings.trainingDays}
                 deviceId={settings.inputDeviceId}
-                gain={setupTest ? testGain : settings.micGain}
-                setGain={setupTest ? setTestGain : (g) => setSettings(s => ({ ...s, micGain: g }))}
-                onFinish={setupTest ? endSetupTest : finishSetup}
-                onSkip={setupTest ? endSetupTest : () => { audioService.close(); setSettings(s => ({ ...s, setupDone: true, tourPending: true })); }}
+                gain={settings.micGain}
+                setGain={(g) => setSettings(s => ({ ...s, micGain: g }))}
+                onFinish={finishSetup}
+                onSkip={() => { audioService.close(); setSettings(s => ({ ...s, setupDone: true, tourPending: true })); }}
               />
             </motion.div>
           )}
         </AnimatePresence>
-        <AnimatePresence>{showTour && <Tour key={tour ?? 'first'} steps={tourSteps} onGo={navigate} onEnd={endTour} />}</AnimatePresence>
+        <AnimatePresence>{showTour && <Tour steps={tourSteps} onGo={navigate} onEnd={endTour} />}</AnimatePresence>
       </div>
 
       <Modal isOpen={askClose} onClose={() => setAskClose(false)} title="End the session?">

@@ -88,13 +88,12 @@ interface SettingsViewProps {
   onTour: () => void;
   backupRun: { at: number; problem: string | null }; // the last automatic backup since Resona opened
   onBackupFolder: () => void;
-  onTestSetup?: () => void; // only given in builds that aren't installed
   onOpenWeekPlan: () => void;
   recordingCount: number;
   onExportAll: () => Promise<string | null>; // result line, or null when cancelled
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, stats, appVersion, onReset, onInstallUpdate, onShowHintsAgain, backupRun, onBackupFolder, onTour, onTestSetup, onOpenWeekPlan, recordingCount, onExportAll }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, stats, appVersion, onReset, onInstallUpdate, onShowHintsAgain, backupRun, onBackupFolder, onTour, onOpenWeekPlan, recordingCount, onExportAll }) => {
   const [exportState, setExportState] = useState<{ busy: boolean; result: string | null }>({ busy: false, result: null });
   const exportAll = async () => {
     setExportState({ busy: true, result: null });
@@ -109,13 +108,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, update, st
 
   return (
     <div className="xl:columns-2 gap-5">
-      {onTestSetup && (
-        <Group title="Test build">
-          <Row label="First start" hint="See setup and tour as someone who just installed Resona. Your settings and sessions stay as they are. This group doesn’t exist in the installed app.">
-            <Button size="sm" onClick={onTestSetup}>Try it</Button>
-          </Row>
-        </Group>
-      )}
       <Group id="appearance" title="Appearance">
         <Row label="Your name" htmlFor="user-name" hint="Optional. Today greets you with it.">
           <input id="user-name" value={settings.userName === 'Vocalist' ? '' : settings.userName ?? ''} maxLength={40} placeholder="Name" onChange={e => update({ userName: e.target.value })}
