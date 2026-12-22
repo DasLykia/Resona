@@ -113,14 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       className={`w-[var(--sidebar-w)] shrink-0 h-full bg-sidebar border-r border-border flex flex-col px-3 pb-3 pt-3 overflow-y-auto transition-opacity duration-200 ${disabled ? 'opacity-40 pointer-events-none' : ''}`}
     >
       <div className="px-2 h-11 mb-3 flex items-center gap-2.5">
-        <img
-          src={logo}
-          alt=""
-          width={36}
-          height={36}
-          className="w-9 h-9"
-          draggable={false}
-        />
+        <img src={logo} alt="" width={36} height={36} className="w-9 h-9" draggable={false} />
         <span className="text-[18px] font-bold tracking-[-0.02em]">Resona</span>
       </div>
 
