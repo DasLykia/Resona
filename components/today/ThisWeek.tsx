@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Popover } from '../Popover';
 import { Button } from '../Button';
+import { WeekRing } from '../Lively';
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -9,21 +10,30 @@ interface ThisWeekProps {
   secondsByDay: Record<string, number>; // stats.history
   restDays: Record<string, boolean>;
   trainingDays: number[];               // 0=Sun..6=Sat; empty = every day
+  trained: number;                      // planned days trained this week, of `planned`
+  planned: number;
+  minutes: number;
   onToggleRest: (day: string) => void;
   onTimeOff: (from: string, to: string) => void; // marks every untrained day in the range as rest
 }
 
 // Monday to Sunday as tiles: trained days carry the accent (as on the calendar), rest days a dashed outline
-export const ThisWeek: React.FC<ThisWeekProps> = ({ secondsByDay, restDays, trainingDays, onToggleRest, onTimeOff }) => {
+export const ThisWeek: React.FC<ThisWeekProps> = ({ secondsByDay, restDays, trainingDays, trained, planned, minutes, onToggleRest, onTimeOff }) => {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
   const isPlanned = (d: Date) => trainingDays.length === 0 || trainingDays.includes(d.getDay());
 
   return (
-    <section>
-      <div className="flex items-baseline justify-between mb-3">
+    <section className="flex items-center gap-6">
+      {planned > 0 && <div className="hidden lg:max-xl:block min-[1800px]:block"><WeekRing trained={trained} planned={planned} /></div>}
+      <div className="flex-1 min-w-0">
+      <div className="flex items-baseline justify-between gap-4 mb-3">
         <h2 className="text-[16px] font-bold tracking-[-0.01em]">This week</h2>
+        <p className="text-[13px] text-text-muted tabular-nums">{[
+          planned > 0 && (trained < planned ? `${planned - trained} planned ${planned - trained === 1 ? 'day' : 'days'} to go` : 'Week done'),
+          minutes >= 1 && `${Math.round(minutes)} min trained`,
+        ].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="grid grid-cols-7 gap-1.5">
         {days.map((d, i) => {
@@ -51,6 +61,7 @@ export const ThisWeek: React.FC<ThisWeekProps> = ({ secondsByDay, restDays, trai
       <div className="mt-3 flex items-center justify-between gap-4">
         <p className="text-[12.5px] text-text-muted">Click a day to mark it as a rest day. Rest never breaks your streak.</p>
         <TimeOff onConfirm={onTimeOff} />
+      </div>
       </div>
     </section>
   );

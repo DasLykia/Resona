@@ -9,6 +9,7 @@ import { ExportButton } from '../ExportButton';
 import { exportName } from '../../services/wav';
 import { IconChevronRight } from '../icons';
 import { PitchTrace } from './PitchTrace';
+import { MiniTrace } from './MiniTrace';
 import { useWide } from '../useWide';
 import { ExerciseResults } from '../session/ExerciseResults';
 import { audioToSession, recordedSeconds } from '../../services/recordingTime';
@@ -17,7 +18,9 @@ import { melodyLabel, sessionMelody } from '../../services/melody';
 const PAGE = 25;
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 // Fits the 880px minimum window; time of day only shows on wide windows
-const COLS = 'grid grid-cols-[8.25rem_minmax(6rem,1fr)_3.5rem_4.5rem_4rem_5.75rem_1rem] gap-3 xl:gap-4 items-baseline';
+// The pitch line shows where the list has room: below 1536px (no detail pane) and again from 1800px
+const COLS = 'grid grid-cols-[8.25rem_minmax(6rem,1fr)_3.5rem_4.5rem_4rem_5.75rem_1rem] xl:max-2xl:grid-cols-[8.25rem_minmax(8rem,1fr)_minmax(7rem,1fr)_3.5rem_4.5rem_4rem_5.75rem_1rem] min-[1800px]:grid-cols-[8.25rem_minmax(8rem,1fr)_minmax(7rem,1.4fr)_3.5rem_4.5rem_4rem_5.75rem_1rem] gap-3 xl:gap-4 items-center';
+const TRACE = 'hidden xl:max-2xl:block min-[1800px]:block';
 
 export const sessionStrain = (s: TrainingSession) =>
   s.healthLog ? (s.healthLog.strain ?? strainFromEffort(s.healthLog.effort)) : null;
@@ -115,7 +118,7 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
       </div>
 
       <div className={`${COLS} px-4 py-2 border-b border-border text-[12px] font-semibold text-text-muted ${selecting ? 'pl-12' : ''}`}>
-        <span>Date</span><span>Session</span><span className="text-right">Length</span><span className="text-right whitespace-nowrap">Median Hz</span><span className="text-right whitespace-nowrap">In range</span><span>Strain</span><span />
+        <span>Date</span><span>Session</span><span className={TRACE}>Pitch</span><span className="text-right">Length</span><span className="text-right whitespace-nowrap">Median Hz</span><span className="text-right whitespace-nowrap">In range</span><span>Strain</span><span />
       </div>
 
       {filtered.length === 0 && <p className="py-6 text-[13.5px] text-text-muted">No sessions match “{query}”.</p>}
@@ -138,6 +141,7 @@ export const SessionList: React.FC<SessionListProps> = ({ sessions, range, title
                   className={`${COLS} flex-1 px-4 py-3 text-left text-[13.5px] hover:bg-text/[0.04] transition-colors rounded-2xl`}>
                   <span className="font-mono tabular-nums text-[12.5px] whitespace-nowrap">{date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}<span className="hidden xl:inline text-text-muted"> · {date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></span>
                   <span className="truncate">{s.milestone && <span className="text-primary">{s.milestone} · </span>}{title(s)}{s.notes && <span className="text-text-muted"> · {s.notes}</span>}</span>
+                  <span className={TRACE}><MiniTrace data={s.pitchData} range={s.targetRange ?? range} /></span>
                   <span className="font-mono tabular-nums text-[12.5px] text-right">{Math.floor(s.duration / 60)}:{String(s.duration % 60).padStart(2, '0')}</span>
                   <span className="font-mono tabular-nums text-[12.5px] text-right">{stats.median ?? '–'}</span>
                   <span className="font-mono tabular-nums text-[12.5px] text-right">{stats.median === null ? '–' : `${stats.inRangePct}%`}</span>

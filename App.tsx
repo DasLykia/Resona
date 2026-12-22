@@ -7,7 +7,7 @@ import type { UpdateInfo } from 'velopack';
 import { Button } from './components/Button';
 import { Modal } from './components/Modal';
 import { Card } from './components/Card';
-import { CountUp, Sparkline, MiniBars, WeekRing } from './components/Lively';
+import { CountUp, Sparkline, MiniBars } from './components/Lively';
 import { ExerciseBadge, guessKind, RoutineBar } from './components/Badges';
 import type { BackgroundConfig } from './electron';
 import { Segmented } from './components/Segmented';
@@ -908,7 +908,6 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const monthPrefix = getLocalISODate().slice(0, 7);
   const monthDays = Object.keys(stats.history).filter(k => k.startsWith(monthPrefix) && stats.history[k] > 0).length;
   const monthMinutes = Math.round(Object.keys(stats.history).filter(k => k.startsWith(monthPrefix)).reduce((a, k) => a + stats.history[k], 0) / 60);
-  const weekRing = <div className="hidden lg:block shrink-0"><WeekRing trained={weekTrained} planned={weekPlanned} minutes={weekMinutes} /></div>;
 
   // On a rest day: the next day the plan has a routine for
   const nextUp = (() => {
@@ -927,29 +926,27 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       <h2 className="text-[28px] font-bold tracking-[-0.025em] leading-tight">{markedOffToday ? 'Time off today' : 'Rest day'}</h2>
       <p className="mt-1.5 text-[14px] text-text-muted max-w-[46ch]">{markedOffToday ? 'Today is marked as a rest day, so your streak waits for you.' : 'Resting is part of training, and it never breaks your streak.'}
         {nextUp && <> Next up {nextUp.day}: <span className="text-text font-medium">{nextUp.routine.name}</span>.</>}</p>
-      <div className="mt-5"><Button variant="secondary" size="lg" onClick={() => setTrainAnyway(true)}>Train anyway</Button></div>
       </div>
-      {weekRing}
+      <Button variant="secondary" size="lg" className="shrink-0" onClick={() => setTrainAnyway(true)}>Train anyway</Button>
     </section>
   ) : (
-    <section className="glass hero-tint rounded-3xl p-6 flex items-center justify-between gap-6">
+    <section className="glass hero-tint rounded-3xl p-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-      <div>
         <RoutinePicker routines={settings.routines} activeId={activeRoutineOf(settings).id}
           onPick={pickForToday} onEdit={() => navigate({ section: 'routines', sub: '' })} />
-      </div>
       <p className="mt-1 text-[14px] text-text-muted">
         {routineIsEmpty
           ? <>No exercises yet. <button onClick={() => goRoutine()} className="font-medium text-primary hover:underline">Add exercises</button></>
           : <>Today’s routine · <span className="font-mono tabular-nums">{routineBlocks.length}</span> {routineBlocks.length === 1 ? 'exercise' : 'exercises'} · {routineLength(activeRoutineOf(settings))}</>}
       </p>
-      {!routineIsEmpty && <RoutineBar blocks={routineBlocks} className="mt-4 w-[26rem] max-w-full" />}
-      <div className="mt-5 flex flex-wrap items-center gap-2">
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         <Button size="lg" onClick={() => initiateSession('routine')} disabled={routineIsEmpty} className="min-w-[168px]">Start session</Button>
         <Button variant="secondary" size="lg" onClick={() => initiateSession('free')}>Free session</Button>
       </div>
       </div>
-      {weekRing}
+      {!routineIsEmpty && <RoutineBar blocks={routineBlocks} className="mt-5" />}
     </section>
   );
 
@@ -1011,8 +1008,10 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const voiceCheckNote = !markedOffToday && voiceCheckDue(sessions, settings.voiceCheckSkipped) && (
     <div className="glass rounded-3xl px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-2">
       <p className="flex-1 min-w-[16rem] text-[14px]"><span className="font-semibold">{checks.length ? 'Time for your weekly voice check.' : 'Record your starting point.'}</span> <span className="text-text-muted">{checks.length ? 'Same text, about 30 seconds.' : 'Read a short text once a week, about 30 seconds, and hear how your voice changes.'}</span></p>
-      <Button variant="secondary" size="sm" onClick={startVoiceCheck}>Voice check</Button>
-      <Button variant="ghost" size="sm" onClick={() => setSettings(s => ({ ...s, voiceCheckSkipped: Date.now() }))}>Skip this week</Button>
+      <div className="flex items-center gap-2">
+        <Button variant="secondary" size="sm" onClick={startVoiceCheck}>Voice check</Button>
+        <Button variant="ghost" size="sm" onClick={() => setSettings(s => ({ ...s, voiceCheckSkipped: Date.now() }))}>Skip this week</Button>
+      </div>
     </div>
   );
   const voiceCheckRow = (
@@ -1058,6 +1057,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
           id: s.id, title: titleOf(s), length: fmtLen(s.duration),
           date: new Date(s.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
           median: pointById.get(s.id)?.median ?? null, inRangePct: pointById.get(s.id)?.inRangePct ?? 0,
+          pitchData: s.pitchData, range: s.targetRange ?? settings.targetRange,
       }))} />
     </Card>
   );
@@ -1079,11 +1079,11 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       <div className="flex-1 grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-5">
         <div className="flex flex-col gap-5 min-w-0">
           {todayStart}
-          {strainNote}
-          {recapNote}
-          {voiceCheckNote}
+          {/* One note at a time: health first, then the recap (first week of a month only), then the voice check */}
+          {strainNote || recapNote || voiceCheckNote}
           <Card>
             <ThisWeek secondsByDay={stats.history} restDays={stats.sickDays} trainingDays={settings.trainingDays}
+              trained={weekTrained} planned={weekPlanned} minutes={weekMinutes}
               onToggleRest={toggleRestDay} onTimeOff={markTimeOff} />
           </Card>
           {todayVoice}

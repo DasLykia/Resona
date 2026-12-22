@@ -23,6 +23,8 @@ export const IconChevronRight = (p: IconProps) => <Svg {...p}><path d="M6 3.5L10
 export const IconGrip = (p: IconProps) => (
   <Svg {...p}><circle cx="6" cy="4" r=".9" fill="currentColor" stroke="none" /><circle cx="10" cy="4" r=".9" fill="currentColor" stroke="none" /><circle cx="6" cy="8" r=".9" fill="currentColor" stroke="none" /><circle cx="10" cy="8" r=".9" fill="currentColor" stroke="none" /><circle cx="6" cy="12" r=".9" fill="currentColor" stroke="none" /><circle cx="10" cy="12" r=".9" fill="currentColor" stroke="none" /></Svg>
 );
+export const IconMic = (p: IconProps) => <Svg {...p}><rect x="5.75" y="2" width="4.5" height="7.5" rx="2.25" /><path d="M3.5 7.75a4.5 4.5 0 0 0 9 0M8 12.25V14" /></Svg>;
+export const IconMicOff = (p: IconProps) => <Svg {...p}><path d="M10.25 6.5V4.25a2.25 2.25 0 0 0-4.4-.65M5.75 6.5v.75a2.25 2.25 0 0 0 3.3 2M3.5 7.75a4.5 4.5 0 0 0 7 3.7M12.4 8.7a4.5 4.5 0 0 0 .1-.95M8 12.25V14M2.5 2.5l11 11" /></Svg>;
 export const IconSearch = (p: IconProps) => <Svg {...p}><circle cx="7" cy="7" r="4.25" /><path d="M10.25 10.25L13.5 13.5" /></Svg>;
 
 // The app mark: three bars of a voice waveform

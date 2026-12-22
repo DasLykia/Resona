@@ -10,6 +10,8 @@ export interface PitchDataPoint {
   brightness?: number; // spectral centroid in Hz above the fundamental (resonance estimate); voiced samples only
 }
 
+export interface BreathPattern { in: number; hold: number; out: number } // seconds; hold 0 = none
+
 export interface ExerciseBlock {
   id: string;
   title: string;
@@ -18,6 +20,7 @@ export interface ExerciseBlock {
   prompts?: string[]; // Custom phrases for this block
   icon?: string; // kind id from EXERCISE_KINDS; unset = guessed from the title
   noRecording?: boolean; // the audio recording waits while this exercise runs; pitch is still measured
+  breath?: BreathPattern; // breathing exercises; unset = read from the description
 }
 
 export interface Routine {

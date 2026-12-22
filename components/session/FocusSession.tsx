@@ -5,7 +5,9 @@ import { Button } from '../Button';
 import { LivePitch } from './LivePitch';
 import { RangeEditor } from './RangeEditor';
 import { BrightnessMeter } from './BrightnessMeter';
-import { ExerciseBadge, exerciseColor } from '../Badges';
+import { BreathGuide } from './BreathGuide';
+import { breathPattern } from '../../services/breath';
+import { ExerciseBadge, exerciseColor, guessKind } from '../Badges';
 import { resonanceGoal } from '../../services/resonance';
 import { IconChevronLeft, IconChevronRight, IconNext, IconPause, IconPlay, IconPrev } from '../icons';
 
@@ -69,6 +71,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
 
   const block = isRoutine ? blocks[index] : null;
   const isOpen = !isRoutine || block!.duration === 0;
+  const breathing = !!block && (block.icon ?? guessKind(block.title)) === 'breath';
   const prompts = (block?.prompts || []).filter(p => p.trim());
 
   useEffect(() => { onPauseChange(paused); }, [paused]);
@@ -233,12 +236,14 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
           </div>
         )}
 
-        {/* Live feedback: resonance meter and pitch graph share one card */}
-        <section className="glass rounded-3xl p-5 flex-1 min-h-[280px] flex flex-col gap-4">
+        {/* Breathing gets a guide to breathe along with. Otherwise live feedback: resonance meter and pitch graph share one card */}
+        <section className={`glass rounded-3xl p-5 flex-1 flex flex-col gap-4 ${breathing ? 'min-h-0' : 'min-h-[280px]'}`}>
+          {breathing ? <BreathGuide key={block.id} pattern={breathPattern(block)} paused={paused} /> : <>
           <div className="shrink-0"><BrightnessMeter dataRef={dataRef} goal={resonanceGoal(range)} usual={usualBrightness} /></div>
           <div className="flex-1 min-h-[200px]">
             <LivePitch dataRef={dataRef} range={range} aside={<RangeEditor range={range} onChange={onRangeChange} />} />
           </div>
+          </>}
         </section>
       </div>
 
@@ -279,7 +284,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
               {blocks[index + 1] && <> · Next: <span className="text-text">{blocks[index + 1].title}</span></>}
             </>
           )}
-          <span className="block text-[11.5px]">Space pause{isRoutine && ' · ← → exercises'} · hold R for the tone</span>
+          <span className="block text-[11.5px]">Space pause{isRoutine && ' · ← → exercises'}{!breathing && ' · hold R for the tone'}</span>
         </div>
       </footer>
     </div>

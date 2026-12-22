@@ -53,11 +53,10 @@ export const MiniBars: React.FC<{ values: number[] }> = ({ values }) => {
   );
 };
 
-// This week as a ring: planned days trained out of planned days, shown in the middle too.
-export const WeekRing: React.FC<{ trained: number; planned: number; minutes: number }> = ({ trained, planned, minutes }) => {
+// This week as a ring: planned days trained out of planned days, shown in the middle too
+export const WeekRing: React.FC<{ trained: number; planned: number }> = ({ trained, planned }) => {
   const r = 42, c = 2 * Math.PI * r, part = planned ? Math.min(1, trained / planned) : 0;
   return (
-    <div className="flex items-center gap-4">
       <div className="relative w-28 h-28 shrink-0">
         <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" className="stroke-text/10" />
@@ -68,14 +67,9 @@ export const WeekRing: React.FC<{ trained: number; planned: number; minutes: num
         <div className="absolute inset-0 grid place-items-center text-center">
           <div>
             <div className="font-mono tabular-nums text-[26px] font-bold leading-none"><CountUp value={trained} /><span className="text-[15px] text-text-muted">/{planned}</span></div>
-            <div className="mt-1 text-[11.5px] font-medium text-text-muted">this week</div>
+            <div className="mt-1 text-[11.5px] font-medium text-text-muted">{planned === 1 ? 'day' : 'days'}</div>
           </div>
         </div>
       </div>
-      <div className="hidden 2xl:block text-[13px] leading-snug">
-        <p className="font-semibold">{planned - trained > 0 ? `${planned - trained} planned ${planned - trained === 1 ? 'day' : 'days'} to go` : 'Week done'}</p>
-        {minutes >= 1 && <p className="text-text-muted"><span className="font-mono tabular-nums">{Math.round(minutes)}</span> min trained</p>}
-      </div>
-    </div>
   );
 };
