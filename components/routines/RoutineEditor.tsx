@@ -4,6 +4,7 @@ import type { ExerciseBlock, Routine } from '../../types';
 import { parseDuration } from '../../services/routines';
 import { Button } from '../Button';
 import { ConfirmButton } from '../ConfirmButton';
+import { Switch } from '../Switch';
 import { IconGrip } from '../icons';
 import { ExerciseBadge, IconPicker, RoutineBar } from '../Badges';
 
@@ -16,6 +17,7 @@ interface RoutineEditorProps {
   isActive: boolean;
   days: string; // "Mon, Thu" from the week plan; empty when not planned
   canDelete: boolean;
+  recordingOn: boolean; // sessions are recorded at all (Settings)
   onChange: (r: Routine) => void;
   onUseOnToday: () => void;
   onDuplicate: () => void;
@@ -24,7 +26,7 @@ interface RoutineEditorProps {
   undoable: (label: string, run: () => void) => void;
 }
 
-export const RoutineEditor: React.FC<RoutineEditorProps> = ({ routine, isActive, days, canDelete, onChange, onUseOnToday, onDuplicate, onDelete, onStart, undoable }) => {
+export const RoutineEditor: React.FC<RoutineEditorProps> = ({ routine, isActive, days, canDelete, recordingOn, onChange, onUseOnToday, onDuplicate, onDelete, onStart, undoable }) => {
   // One exercise open for editing at a time; the rest are one-line rows so a routine fits on screen
   const [openId, setOpenId] = useState<string | null>(null);
   const total = routine.blocks.reduce((a, b) => a + b.duration, 0);
@@ -76,7 +78,7 @@ export const RoutineEditor: React.FC<RoutineEditorProps> = ({ routine, isActive,
 
       <Reorder.Group axis="y" values={routine.blocks} onReorder={setBlocks} as="ol">
         {routine.blocks.map((b, i) => (
-          <BlockRow key={b.id} block={b} index={i} expanded={openId === b.id} onToggle={() => setOpenId(o => (o === b.id ? null : b.id))} onChange={patch => updateBlock(b.id, patch)} onMove={dir => move(i, dir)}
+          <BlockRow key={b.id} block={b} index={i} recordingOn={recordingOn} expanded={openId === b.id} onToggle={() => setOpenId(o => (o === b.id ? null : b.id))} onChange={patch => updateBlock(b.id, patch)} onMove={dir => move(i, dir)}
             onRemove={() => undoable(`Removed “${b.title || 'exercise'}”`, () => setBlocks(routine.blocks.filter(x => x.id !== b.id)))} />
         ))}
       </Reorder.Group>
@@ -90,7 +92,7 @@ export const RoutineEditor: React.FC<RoutineEditorProps> = ({ routine, isActive,
   );
 };
 
-const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolean; onToggle: () => void; onChange: (p: Partial<ExerciseBlock>) => void; onMove: (dir: -1 | 1) => void; onRemove: () => void }> = ({ block, index, expanded, onToggle, onChange, onMove, onRemove }) => {
+const BlockRow: React.FC<{ block: ExerciseBlock; index: number; recordingOn: boolean; expanded: boolean; onToggle: () => void; onChange: (p: Partial<ExerciseBlock>) => void; onMove: (dir: -1 | 1) => void; onRemove: () => void }> = ({ block, index, recordingOn, expanded, onToggle, onChange, onMove, onRemove }) => {
   const drag = useDragControls();
   const open = block.duration === 0;
   const [durText, setDurText] = useState(fmt(block.duration));
@@ -132,6 +134,7 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolea
           <span className="shrink-0 max-w-[45%] truncate text-[14px] font-medium">{block.title || 'Untitled exercise'}</span>
           <span className="flex-1 min-w-0 truncate text-[13px] text-text-muted">{block.description.split('\n')[0]}</span>
           {phrases > 0 && <span className="shrink-0 text-[12.5px] text-text-muted">{phrases} {phrases === 1 ? 'phrase' : 'phrases'}</span>}
+          {recordingOn && block.noRecording && <span className="shrink-0 text-[12.5px] text-text-muted">Not recorded</span>}
           <span className="shrink-0 w-16 text-right font-mono tabular-nums text-[13px] text-text-muted">{open ? 'open' : fmt(block.duration)}</span>
         </button>
       ) : (
@@ -162,6 +165,12 @@ const BlockRow: React.FC<{ block: ExerciseBlock; index: number; expanded: boolea
           <ConfirmButton align="start" confirmLabel="Remove" message={`Remove “${block.title}” from this routine?`} onConfirm={onRemove}>
             Remove
           </ConfirmButton>
+          {recordingOn && (
+            <span className="flex items-center gap-2.5 text-[12.5px] text-text-muted" title="Off: no audio is saved during this exercise. Pitch is still measured.">
+              Record audio
+              <Switch label={`Record audio during ${block.title || 'this exercise'}`} checked={!block.noRecording} onChange={on => onChange({ noRecording: on ? undefined : true })} />
+            </span>
+          )}
           <button onClick={onToggle} aria-expanded className="ml-auto relative before:absolute before:-inset-1.5 before:content-[''] text-[12.5px] text-text hover:text-primary transition-colors">Done</button>
         </div>
         {showPhrases && (

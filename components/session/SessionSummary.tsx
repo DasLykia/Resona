@@ -8,6 +8,7 @@ import { RecordingPlayer } from '../RecordingPlayer';
 import { CountUp } from '../Lively';
 import { ExerciseResults } from './ExerciseResults';
 import { exerciseResults } from '../../services/exerciseResults';
+import { recordedSeconds } from '../../services/recordingTime';
 import { melodyLabel, sessionMelody } from '../../services/melody';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -113,7 +114,7 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({ session, range, 
           </div>
         )}
 
-        {recording && recording.size > 0 && <div className="mt-8"><RecordingPlayer blob={recording} fallbackLength={session.duration} /></div>}
+        {session.recordingId && recording && recording.size > 0 && <div className="mt-8"><RecordingPlayer blob={recording} fallbackLength={recordedSeconds(session)} /></div>}
 
         <section className="mt-8 rounded-3xl bg-text/[0.04] p-5">
           <div className="flex items-baseline justify-between">

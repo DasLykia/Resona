@@ -35,6 +35,7 @@ import { RoutinePage, RoutinePicker, NewRoutineMenu, RoutineList, WeekPlanEditor
 import { RoutineNameTitle } from './components/routines/RoutineEditor';
 import { ThisWeek } from './components/today/ThisWeek';
 import { VoiceCheck, VoiceCheckResult } from './components/session/VoiceCheck';
+import { recordedSeconds } from './services/recordingTime';
 import { checksOf, MIN_CHECK_SECONDS, VOICE_CHECK_TEXT, voiceCheckDue } from './services/voiceCheck';
 import { RecentSessions } from './components/today/RecentSessions';
 import { useWide } from './components/useWide';
@@ -186,6 +187,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const pausedTotalRef = useRef(0);
   const pitchDataRef = useRef<PitchDataPoint[]>([]);
   const exercisesRef = useRef<SessionExercise[]>([]);
+  const skipRecordingRef = useRef(false); // the exercise on screen isn't recorded
   const pitchIntervalRef = useRef<number | null>(null);
   const finishingRef = useRef(false);
   const savedRef = useRef(false);
@@ -275,6 +277,8 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     setHalfTime(half);
     setSessionKind(kind);
     setSessionRoutineId(routineId);
+    // Set here, not in startWorkout: skipping the mic check starts before the new kind and routine have rendered
+    skipRecordingRef.current = kind === 'routine' && !!settings.routines.find(r => r.id === routineId)?.blocks[0]?.noRecording;
     if (settings.skipPreflight) {
         startWorkout();
     } else {
@@ -301,6 +305,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
 
         if (settings.enableRecording) {
             audioService.startRecording();
+            syncRecorder(); // held from the very start when the first exercise isn't recorded
         }
 
         if (pitchIntervalRef.current) clearInterval(pitchIntervalRef.current);
@@ -322,16 +327,21 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     }
   };
 
+  // The recorder runs unless the session is paused or the current exercise isn't recorded
+  const syncRecorder = () => {
+      if (pausedRef.current || skipRecordingRef.current) audioService.pauseRecording();
+      else audioService.resumeRecording();
+  };
+
   const setPaused = (paused: boolean) => {
     if (paused === pausedRef.current) return;
     pausedRef.current = paused;
     if (paused) {
         pauseStartRef.current = Date.now();
-        audioService.pauseRecording();
     } else {
         pausedTotalRef.current += Date.now() - pauseStartRef.current;
-        audioService.resumeRecording();
     }
+    syncRecorder();
   };
 
   // Notes when each exercise starts and ends, on the pitch data's clock, for the results per exercise
@@ -339,10 +349,12 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
       const at = (pausedRef.current ? pauseStartRef.current : Date.now()) - startTimeRef.current - pausedTotalRef.current;
       const last = exercisesRef.current.at(-1), b = sessionRoutine.blocks[index];
       if (last) last.end = at;
-      exercisesRef.current.push({ id: b.id, title: b.title, kind: b.icon ?? guessKind(b.title), start: at, end: at });
+      exercisesRef.current.push({ id: b.id, title: b.title, kind: b.icon ?? guessKind(b.title), start: last ? at : 0, end: at, noRecording: b.noRecording });
+      skipRecordingRef.current = !!b.noRecording;
+      syncRecorder();
   };
 
-  const startVoiceCheck = () => { setSessionKind('check'); setAppState(AppState.PRE_FLIGHT); };
+  const startVoiceCheck = () => { skipRecordingRef.current = false; setSessionKind('check'); setAppState(AppState.PRE_FLIGHT); };
   // Drops the reading without saving it
   const discardVoiceCheck = async (next: AppState) => {
       if (finishingRef.current) return;
@@ -415,6 +427,9 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     const duration = Math.round((endTime - startTimeRef.current - pausedTotalRef.current) / 1000);
     const todayStr = getLocalISODate();
 
+    if (exercisesRef.current.length) exercisesRef.current.at(-1)!.end = endTime - startTimeRef.current - pausedTotalRef.current;
+    const recordedLength = recordedSeconds({ duration, exercises: exercisesRef.current });
+    if (recordedLength === 0) recordingBlob = null; // every exercise was set to not record
     let recordingId: string | undefined;
     let newRec: Recording | undefined;
 
@@ -425,7 +440,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
             id: recordingId,
             filename,
             date: endTime,
-            duration,
+            duration: recordedLength,
             size: recordingBlob.size,
             targetPitch: rangeCenter(settings.targetRange)
         };
@@ -463,7 +478,6 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
     }
 
     const isRoutine = sessionKind === 'routine', isCheck = sessionKind === 'check';
-    if (exercisesRef.current.length) exercisesRef.current.at(-1)!.end = endTime - startTimeRef.current - pausedTotalRef.current;
     const newSession: TrainingSession = {
         id: crypto.randomUUID(),
         startTime: startTimeRef.current,
@@ -1149,6 +1163,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
             onRangeChange={setRange}
             onPauseChange={setPaused}
             onExercise={markExercise}
+            recordingOn={settings.enableRecording}
             onEnd={finishWorkout}
             focus={settings.sessionFocus}
             onFocusChange={(sessionFocus) => setSettings(s => ({ ...s, sessionFocus }))}
@@ -1314,6 +1329,7 @@ const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }>
   const routineEditor = (routine: Routine) => (
       <RoutinePage
         routine={routine}
+        recordingOn={settings.enableRecording}
         routines={settings.routines}
         activeId={plannedTodayId(settings) ?? ''}
         plan={settings.weekPlan}

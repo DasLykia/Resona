@@ -9,6 +9,7 @@ import { PlayPauseIcon, SeekBar, fmtClock } from '../RecordingPlayer';
 import { PitchTrace } from './PitchTrace';
 import { ExportButton } from '../ExportButton';
 import { exportName } from '../../services/wav';
+import { audioToSession, recordedSeconds } from '../../services/recordingTime';
 import { melodyLabel, sessionMelody } from '../../services/melody';
 import { checksOf, isCheck } from '../../services/voiceCheck';
 
@@ -73,7 +74,7 @@ export const CompareRecordings: React.FC<{
   }
 
   const current = side === 'then' ? a : b;
-  const len = current?.duration ?? 0;
+  const len = current ? recordedSeconds(current) : 0;
 
   // Switching sides continues at the same moment in the other recording
   const switchTo = (next: Side) => {
@@ -81,7 +82,8 @@ export const CompareRecordings: React.FC<{
     const from = audio[side].current, to = audio[next].current;
     from?.pause();
     if (to) {
-      to.currentTime = Math.min(t, (next === 'then' ? a : b)?.duration ?? t);
+      const other = next === 'then' ? a : b;
+      to.currentTime = other ? Math.min(t, recordedSeconds(other)) : t;
       if (playing) to.play().catch(() => setPlaying(false));
     }
     setSide(next);
@@ -154,7 +156,7 @@ export const CompareRecordings: React.FC<{
         range={range}
         height={chartH}
         durationMs={Math.max(a?.duration ?? 0, b?.duration ?? 0) * 1000}
-        playheadMs={playing || t > 0 ? t * 1000 : null}
+        playheadMs={current && (playing || t > 0) ? audioToSession(current, t * 1000) : null}
         traces={[
           { data: a?.pitchData ?? [], tone: 'ink', label: 'Then' },
           { data: b?.pitchData ?? [], tone: 'accent', label: 'Now' },

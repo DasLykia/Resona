@@ -25,6 +25,7 @@ interface FocusSessionProps {
   onRangeChange: (r: PitchRange) => void;
   onPauseChange: (paused: boolean) => void;
   onExercise: (index: number) => void; // the exercise on screen changed
+  recordingOn: boolean;
   onEnd: () => void;
   focus: string;
   onFocusChange: (text: string) => void;
@@ -56,7 +57,7 @@ const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({ 
   );
 };
 
-export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepVolume, dataRef, range, onRangeChange, onPauseChange, onExercise, onEnd, focus, onFocusChange, usualBrightness }) => {
+export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepVolume, dataRef, range, onRangeChange, onPauseChange, onExercise, recordingOn, onEnd, focus, onFocusChange, usualBrightness }) => {
   const blocks = routine.blocks;
   const isRoutine = kind === 'routine' && blocks.length > 0;
   const [index, setIndex] = useState(0);
@@ -183,7 +184,10 @@ export const FocusSession: React.FC<FocusSessionProps> = ({ kind, routine, beepV
                 </p>
               </motion.div>
             </AnimatePresence>
-            <div className="mt-4"><FocusNote text={focus} onChange={onFocusChange} /></div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {recordingOn && block?.noRecording && <span className="rounded-2xl px-3.5 py-2 bg-text/[0.06] text-[13px] font-medium text-text-muted">Not recorded</span>}
+              <FocusNote text={focus} onChange={onFocusChange} />
+            </div>
           </div>
           <div className={`relative shrink-0 w-40 h-40 2xl:w-52 2xl:h-52 grid place-items-center transition-opacity duration-200 ${paused ? 'opacity-50' : ''}`}>
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">

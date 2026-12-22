@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { recordedSeconds } from '../../services/recordingTime';
 import type { TrainingSession } from '../../types';
 import type { MonthRecap } from '../../services/recap';
 import { StoredRecording } from '../RecordingPlayer';
@@ -67,7 +68,7 @@ export const Journey: React.FC<{
                         )}
                         <button onClick={() => onOpenSession(s.id)} className="text-[12.5px] text-text-muted hover:text-text transition-colors">Open session</button>
                       </div>
-                      {playing === s.id && s.recordingId && <div className="mt-3"><StoredRecording id={s.recordingId} fallbackLength={s.duration} /></div>}
+                      {playing === s.id && s.recordingId && <div className="mt-3"><StoredRecording id={s.recordingId} fallbackLength={recordedSeconds(s)} /></div>}
                     </li>
                   ))}
                 </ul>

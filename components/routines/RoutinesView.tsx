@@ -21,6 +21,7 @@ interface RoutinePageProps {
   routines: Routine[];
   activeId: string;
   plan: WeekPlan;
+  recordingOn: boolean;
   onChange: (routines: Routine[]) => void;
   onSetActive: (id: string) => void;
   onSelect: (id: string) => void;
@@ -29,7 +30,7 @@ interface RoutinePageProps {
 }
 
 // One routine: its editor (duplicate and delete are handled here)
-export const RoutinePage: React.FC<RoutinePageProps> = ({ routine, routines, activeId, plan, onChange, onSetActive, onSelect, onStart, undoable }) => {
+export const RoutinePage: React.FC<RoutinePageProps> = ({ routine, routines, activeId, plan, recordingOn, onChange, onSetActive, onSelect, onStart, undoable }) => {
   const replace = (r: Routine) => onChange(routines.map(x => (x.id === r.id ? r : x)));
   const remove = () => undoable(`Deleted “${routine.name}”`, () => {
     const rest = routines.filter(r => r.id !== routine.id);
@@ -49,6 +50,7 @@ export const RoutinePage: React.FC<RoutinePageProps> = ({ routine, routines, act
         isActive={routine.id === activeId}
         days={daysLabel(plan, routine.id)}
         canDelete={routines.length > 1}
+        recordingOn={recordingOn}
         onChange={replace}
         onUseOnToday={() => onSetActive(routine.id)}
         onDuplicate={duplicate}

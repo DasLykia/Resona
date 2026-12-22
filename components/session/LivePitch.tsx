@@ -102,7 +102,7 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       ctx.globalAlpha = 1;
 
       // trace: walk back from the newest sample; break on silence or big jumps
-      let i = data.length - 1;
+      let i = Math.max(0, data.length - 1); // no samples yet when the mic check is skipped
       while (i > 0 && data[i - 1].time >= tStart) i--;
       ctx.lineWidth = 2.25; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       let prev: PitchDataPoint | null = null;

@@ -11,6 +11,7 @@ import { IconChevronRight } from '../icons';
 import { PitchTrace } from './PitchTrace';
 import { useWide } from '../useWide';
 import { ExerciseResults } from '../session/ExerciseResults';
+import { audioToSession, recordedSeconds } from '../../services/recordingTime';
 import { melodyLabel, sessionMelody } from '../../services/melody';
 
 const PAGE = 25;
@@ -217,7 +218,7 @@ const SessionDetail: React.FC<{
       <PitchTrace traces={[{ data: session.pitchData ?? [], tone: 'accent' }]} range={range}
         durationMs={session.duration * 1000} playheadMs={playhead} height={wide ? 240 : 150} />
       {session.recordingId && (
-        <StoredRecording id={session.recordingId} fallbackLength={session.duration} onTime={t => setPlayhead(t * 1000)} />
+        <StoredRecording id={session.recordingId} fallbackLength={recordedSeconds(session)} onTime={t => setPlayhead(audioToSession(session, t * 1000))} />
       )}
       {melody && (
         <p className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 rounded-2xl bg-text/[0.04] text-[13.5px]">

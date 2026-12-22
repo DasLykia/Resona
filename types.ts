@@ -17,6 +17,7 @@ export interface ExerciseBlock {
   description: string;
   prompts?: string[]; // Custom phrases for this block
   icon?: string; // kind id from EXERCISE_KINDS; unset = guessed from the title
+  noRecording?: boolean; // the audio recording waits while this exercise runs; pitch is still measured
 }
 
 export interface Routine {
@@ -39,6 +40,7 @@ export interface SessionExercise {
   kind: string; // id from EXERCISE_KINDS
   start: number;
   end: number;
+  noRecording?: boolean; // left out of the audio recording
 }
 
 export interface TrainingSession {
