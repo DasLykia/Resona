@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { IconSearch } from './icons';
+import { EASE_OUT } from './motion';
 
 export interface Command {
   id: string;
@@ -10,8 +11,6 @@ export interface Command {
   keywords?: string;
   run: () => void;
 }
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 // Every word typed must appear somewhere in the label, detail or keywords
 export const matches = (c: Pick<Command, 'label' | 'detail' | 'keywords'>, query: string) => {

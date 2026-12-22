@@ -12,8 +12,8 @@ export const spectralCentroid = (
 ): number | null => {
   const lo = Math.max(1, Math.ceil((f0 * 1.5) / binHz));
   const hi = Math.min(db.length - 1, Math.floor(maxHz / binHz));
-  let weight = 0,
-    sum = 0;
+  let weight = 0;
+  let sum = 0;
   for (let i = lo; i <= hi; i++) {
     const m = 10 ** (db[i] / 20); // dB → magnitude; -Infinity (silence) → 0
     weight += m;
@@ -41,8 +41,8 @@ export const resonanceGoal = (range: PitchRange): ResonanceGoal => {
 };
 
 // Position on the meter, 0..1, on a log scale from 500 Hz to 4 kHz
-export const BRIGHT_MIN = 500,
-  BRIGHT_MAX = 4000;
+export const BRIGHT_MIN = 500;
+export const BRIGHT_MAX = 4000;
 export const brightnessPos = (hz: number) =>
   Math.max(
     0,

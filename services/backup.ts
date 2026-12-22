@@ -8,6 +8,7 @@ import {
   replaceSessions,
   saveAudioBlob,
 } from './storage';
+import { dayKey } from './dates';
 import { packBackup, unpackBackup, BackupHeader } from './backupFormat';
 
 const KEYS = Object.values(STORAGE_KEYS);
@@ -26,8 +27,8 @@ const buildBackup = async (includeRecordings: boolean) => {
     if (v !== null) storage[k] = v;
   }
   const sessions = (await readSessions()).map(s => new Blob([JSON.stringify(s)]));
-  const blobs: Blob[] = [...sessions],
-    recordings: BackupHeader['recordings'] = [];
+  const blobs: Blob[] = [...sessions];
+  const recordings: BackupHeader['recordings'] = [];
   if (includeRecordings) {
     for (const id of await listAudioIds()) {
       const b = await getAudioBlob(id);
@@ -53,12 +54,10 @@ const buildBackup = async (includeRecordings: boolean) => {
 
 export const createBackup = async (includeRecordings: boolean) => {
   const { file, sessions, recordings } = await buildBackup(includeRecordings);
-  const d = new Date(),
-    p = (n: number) => String(n).padStart(2, '0');
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Resona backup ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.resona`;
+  a.download = `Resona backup ${dayKey()}.resona`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return { sessions, recordings, bytes: file.size };

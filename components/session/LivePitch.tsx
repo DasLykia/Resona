@@ -5,8 +5,8 @@ import { rangeCenter } from '../../services/pitchStats';
 
 const WINDOW_MS = 20000;
 // Outside this it's a detection error, not a voice
-const HZ_MIN = 60,
-  HZ_MAX = 600;
+const HZ_MIN = 60;
+const HZ_MAX = 600;
 
 type Status = 'listening' | 'in' | 'below' | 'above';
 
@@ -34,44 +34,44 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
   rangeRef.current = range;
 
   useEffect(() => {
-    const c = canvas.current!,
-      w = wrap.current!,
-      p = probe.current!;
-    const ctx = c.getContext('2d')!;
-    let raf = 0,
-      lastReadout = 0,
-      L0 = 0,
-      L1 = 0,
-      colors = { primary: '', ink: '', muted: '', line: '', band: '' },
-      lastColors = 0;
+    const canvasEl = canvas.current!;
+    const wrapEl = wrap.current!;
+    const probeEl = probe.current!;
+    const ctx = canvasEl.getContext('2d')!;
+    let raf = 0;
+    let lastReadout = 0;
+    let scaleLow = 0;
+    let scaleHigh = 0;
+    let colors = { primary: '', ink: '', muted: '', line: '', band: '' };
+    let lastColors = 0;
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
-      c.width = Math.round(w.clientWidth * dpr);
-      c.height = Math.round(w.clientHeight * dpr);
+      canvasEl.width = Math.round(wrapEl.clientWidth * dpr);
+      canvasEl.height = Math.round(wrapEl.clientHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     const ro = new ResizeObserver(resize);
-    ro.observe(w);
+    ro.observe(wrapEl);
     resize();
 
     const draw = (now: number) => {
-      const W = w.clientWidth,
-        H = w.clientHeight;
-      const padL = 44,
-        padR = 16,
-        padT = 12,
-        padB = 12;
-      const plotW = W - padL - padR,
-        plotH = H - padT - padB;
+      const width = wrapEl.clientWidth;
+      const height = wrapEl.clientHeight;
+      const padLeft = 44;
+      const padRight = 16;
+      const padTop = 12;
+      const padBottom = 12;
+      const plotWidth = width - padLeft - padRight;
+      const plotHeight = height - padTop - padBottom;
 
       if (now - lastColors > 500) {
         colors = {
-          primary: resolveColor(p, '--col-primary'),
-          ink: resolveColor(p, '--text-main'),
-          muted: resolveColor(p, '--text-muted'),
-          line: resolveColor(p, '--border-color'),
-          band: resolveColor(p, '--col-primary'),
+          primary: resolveColor(probeEl, '--col-primary'),
+          ink: resolveColor(probeEl, '--text-main'),
+          muted: resolveColor(probeEl, '--text-muted'),
+          line: resolveColor(probeEl, '--border-color'),
+          band: resolveColor(probeEl, '--col-primary'),
         };
         lastColors = now;
       }
@@ -80,56 +80,57 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       const data = dataRef.current;
       const tEnd = data.length ? data[data.length - 1].time : 0;
       const tStart = tEnd - WINDOW_MS;
-      const x = (t: number) => padL + ((t - tStart) / WINDOW_MS) * plotW;
+      const x = (t: number) => padLeft + ((t - tStart) / WINDOW_MS) * plotWidth;
 
       // The scale zooms to your range with some room, and glides wider when your voice leaves it, so the line is never off the chart
-      let lo = r.low / 1.3,
-        hi = r.high * 1.3;
+      let lowest = r.low / 1.3;
+      let highest = r.high * 1.3;
       for (let k = data.length - 1; k >= 0 && data[k].time >= tStart; k--) {
         const hz = data[k].pitch;
         if (hz >= HZ_MIN && hz <= HZ_MAX) {
-          lo = Math.min(lo, hz / 1.08);
-          hi = Math.max(hi, hz * 1.08);
+          lowest = Math.min(lowest, hz / 1.08);
+          highest = Math.max(highest, hz * 1.08);
         }
       }
-      const ease = L1 ? 0.08 : 1;
-      L0 += (Math.log(lo) - L0) * ease;
-      L1 += (Math.log(hi) - L1) * ease;
-      const y = (hz: number) => padT + plotH - ((Math.log(hz) - L0) / (L1 - L0)) * plotH;
+      const ease = scaleHigh ? 0.08 : 1;
+      scaleLow += (Math.log(lowest) - scaleLow) * ease;
+      scaleHigh += (Math.log(highest) - scaleHigh) * ease;
+      const y = (hz: number) =>
+        padTop + plotHeight - ((Math.log(hz) - scaleLow) / (scaleHigh - scaleLow)) * plotHeight;
 
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, width, height);
 
       // grid + labels
       ctx.font = '13px Geist, sans-serif';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'right';
-      for (const t of gridLines(Math.exp(L0), Math.exp(L1), y, 36)) {
+      for (const t of gridLines(Math.exp(scaleLow), Math.exp(scaleHigh), y, 36)) {
         ctx.strokeStyle = colors.line;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(padL, Math.round(y(t)) + 0.5);
-        ctx.lineTo(W - padR, Math.round(y(t)) + 0.5);
+        ctx.moveTo(padLeft, Math.round(y(t)) + 0.5);
+        ctx.lineTo(width - padRight, Math.round(y(t)) + 0.5);
         ctx.stroke();
         ctx.fillStyle = colors.muted;
-        ctx.fillText(String(t), padL - 10, y(t));
+        ctx.fillText(String(t), padLeft - 10, y(t));
       }
 
       // the range band, brighter while the newest sample is inside it
       const head = data[data.length - 1];
       const headIn =
         !!head && head.pitch >= r.low && head.pitch <= r.high && tEnd - head.time < 300;
-      const yHi = y(r.high),
-        yLo = y(r.low);
+      const bandTop = y(r.high);
+      const bandBottom = y(r.low);
       ctx.globalAlpha = headIn ? 0.22 : 0.1;
       ctx.fillStyle = colors.band;
-      ctx.fillRect(padL, yHi, plotW, yLo - yHi);
+      ctx.fillRect(padLeft, bandTop, plotWidth, bandBottom - bandTop);
       ctx.globalAlpha = 0.5;
       ctx.strokeStyle = colors.band;
       ctx.beginPath();
-      ctx.moveTo(padL, Math.round(yHi) + 0.5);
-      ctx.lineTo(W - padR, Math.round(yHi) + 0.5);
-      ctx.moveTo(padL, Math.round(yLo) + 0.5);
-      ctx.lineTo(W - padR, Math.round(yLo) + 0.5);
+      ctx.moveTo(padLeft, Math.round(bandTop) + 0.5);
+      ctx.lineTo(width - padRight, Math.round(bandTop) + 0.5);
+      ctx.moveTo(padLeft, Math.round(bandBottom) + 0.5);
+      ctx.lineTo(width - padRight, Math.round(bandBottom) + 0.5);
       ctx.stroke();
       ctx.globalAlpha = 1;
 
@@ -260,8 +261,8 @@ const RefTone: React.FC<{ hz: number }> = ({ hz }) => {
   const start = () => {
     if (node.current) return;
     const ctx = ctxRef.current ?? (ctxRef.current = new AudioContext());
-    const osc = ctx.createOscillator(),
-      gain = ctx.createGain();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.frequency.value = hz;
     gain.gain.setValueAtTime(0, ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 0.04);
@@ -271,8 +272,8 @@ const RefTone: React.FC<{ hz: number }> = ({ hz }) => {
     setOn(true);
   };
   const stop = () => {
-    const n = node.current,
-      ctx = ctxRef.current;
+    const n = node.current;
+    const ctx = ctxRef.current;
     if (!n || !ctx) return;
     n.gain.gain.cancelScheduledValues(ctx.currentTime);
     n.gain.gain.setValueAtTime(n.gain.gain.value, ctx.currentTime);

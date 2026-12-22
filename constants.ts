@@ -365,8 +365,6 @@ export const STORAGE_KEYS = {
   RECORDINGS: 'resona_recordings_meta',
   SESSIONS: 'resona_sessions_v2',
   GOALS: 'resona_goals',
-  SETUP: 'resona_setup',
-  WELCOME_SHOWN: 'resona_welcome_shown',
 };
 
 export const ACHIEVEMENTS_LIST: Achievement[] = [
@@ -389,7 +387,7 @@ export const ACHIEVEMENTS_LIST: Achievement[] = [
     title: 'Marathoner',
     description: 'Complete a session longer than 20 minutes.',
     icon: 'Timer',
-    condition: (stats, sessions) => sessions.some(s => s.duration >= 1200),
+    condition: (_stats, sessions) => sessions.some(s => s.duration >= 1200),
   },
   {
     id: 'centurion',
@@ -406,7 +404,3 @@ export const ACHIEVEMENTS_LIST: Achievement[] = [
     condition: stats => stats.totalSessions >= 50,
   },
 ];
-
-export const XP_PER_MINUTE = 10;
-export const XP_PER_SESSION = 100; // Increased base
-export const XP_LEVEL_BASE = 1000;

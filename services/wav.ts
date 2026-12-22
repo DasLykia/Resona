@@ -1,3 +1,5 @@
+import { dayKey } from './dates.ts';
+
 // Recordings are stored as WebM/Opus; exports are 16-bit mono WAV so they open in any player or editor.
 
 // Mono 16-bit PCM WAV from samples in [-1, 1]
@@ -45,8 +47,8 @@ export const blobToWav = async (blob: Blob): Promise<ArrayBuffer> => {
 
 // "Resona 2026-11-16 18-05 Feminization basics.wav": sorts by date in any folder
 export const exportName = (time: number, title: string) => {
-  const d = new Date(time),
-    p = (n: number) => String(n).padStart(2, '0');
+  const date = new Date(time);
+  const clock = [date.getHours(), date.getMinutes()].map(n => String(n).padStart(2, '0')).join('-');
   const clean = title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim();
-  return `Resona ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}${clean ? ` ${clean}` : ''}.wav`;
+  return `Resona ${dayKey(date)} ${clock}${clean ? ` ${clean}` : ''}.wav`;
 };

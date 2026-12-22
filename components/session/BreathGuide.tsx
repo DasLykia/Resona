@@ -18,8 +18,8 @@ export const BreathGuide: React.FC<{ pattern: BreathPattern; paused: boolean }> 
 
   useEffect(() => {
     if (paused) return;
-    let raf = 0,
-      last = performance.now();
+    let raf = 0;
+    let last = performance.now();
     const tick = (t: number) => {
       seconds.current += Math.max(0, t - last) / 1000;
       last = t;

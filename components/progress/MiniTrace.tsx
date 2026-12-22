@@ -2,8 +2,8 @@ import React from 'react';
 import type { PitchDataPoint, PitchRange } from '../../types';
 import { bucketPitch } from '../../services/pitchStats';
 
-const N = 70,
-  H = 28;
+const N = 70;
+const H = 28;
 // Long sessions hold tens of thousands of samples; each is reduced once and kept while the session is
 const cache = new WeakMap<PitchDataPoint[], (number | null)[]>();
 const bucketsOf = (data: PitchDataPoint[]) => {
@@ -20,8 +20,8 @@ export const MiniTrace: React.FC<{
   className?: string;
 }> = ({ data, range, className = '' }) => {
   const points = data?.length ? bucketsOf(data) : [];
-  const lo = Math.log(range.low / 1.15),
-    hi = Math.log(range.high * 1.15);
+  const lo = Math.log(range.low / 1.15);
+  const hi = Math.log(range.high * 1.15);
   const y = (hz: number) =>
     H - 2 - Math.min(1, Math.max(0, (Math.log(hz) - lo) / (hi - lo))) * (H - 4);
   let pen = false;

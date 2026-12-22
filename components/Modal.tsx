@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { IconClose } from './icons';
+import { EASE_OUT } from './motion';
 
 interface ModalProps {
   isOpen: boolean;
@@ -9,8 +10,6 @@ interface ModalProps {
   children: React.ReactNode;
   width?: string;
 }
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 export const Modal: React.FC<ModalProps> = ({
   isOpen,

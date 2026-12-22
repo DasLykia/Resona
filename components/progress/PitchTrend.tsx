@@ -1,8 +1,11 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useWindowHeight } from '../../hooks/useWindowHeight';
 import type { PitchRange } from '../../types';
 import { STRAIN_LABELS, trendEnds } from '../../services/pitchStats';
 import { gridLines } from './PitchTrace';
+import { EASE_OUT } from '../motion';
+import { formatDate } from '../../services/dates';
 
 export interface TrendPoint {
   id: string;
@@ -14,14 +17,10 @@ export interface TrendPoint {
   kept?: boolean; // session deleted; only its strain survives (Persist Analytics)
 }
 
-const RANGE_H = 44,
-  BRIGHT_H = 36,
-  STRAIN_H = 18,
-  GAP = 14;
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const fmtDate = (t: number) =>
-  new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const RANGE_HEIGHT = 44;
+const BRIGHTNESS_HEIGHT = 36;
+const STRAIN_HEIGHT = 18;
+const GAP = 14;
 
 // One column per session (oldest left): median pitch over the band, time in range, strain
 // compact: only the pitch panel, as tall as the card it sits in (Today)
@@ -33,21 +32,16 @@ export const PitchTrend: React.FC<{
 }> = ({ points, range, onSelect, compact }) => {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
-  const [boxH, setBoxH] = useState(200);
+  const [boxHeight, setBoxHeight] = useState(200);
   const [hover, setHover] = useState<number | null>(null);
-  const [winH, setWinH] = useState(window.innerHeight);
-  useEffect(() => {
-    const on = () => setWinH(window.innerHeight);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
+  const windowHeight = useWindowHeight();
   const hasPitch = points.some(p => p.median !== null);
   useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return; // empty state renders no chart
     const measure = () => {
       setWidth(el.clientWidth);
-      setBoxH(el.clientHeight);
+      setBoxHeight(el.clientHeight);
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -68,45 +62,50 @@ export const PitchTrend: React.FC<{
   const ends = trendEnds(medians);
   const rangeEnds = trendEnds(withPitch.map(p => p.inRangePct));
 
-  const PAD_L = compact ? 36 : 72;
-  const plotW = Math.max(40, width - PAD_L - 8);
+  const padLeft = compact ? 36 : 72;
+  const plotWidth = Math.max(40, width - padLeft - 8);
   // Grows with the width, but the whole chart stays within ~55% of the window height so the page fits without scrolling
-  const PITCH_H = compact
-    ? Math.max(120, boxH - 26)
-    : Math.round(Math.max(170, Math.min(420, width * 0.2, winH * 0.55 - 190)));
+  const pitchHeight = compact
+    ? Math.max(120, boxHeight - 26)
+    : Math.round(Math.max(170, Math.min(420, width * 0.2, windowHeight * 0.55 - 190)));
   const n = points.length;
-  const step = plotW / n;
-  const cx = (i: number) => PAD_L + step * (i + 0.5);
-  const lo = Math.min(range.low, ...medians) / 1.06,
-    hi = Math.max(range.high, ...medians) * 1.06;
-  const y = (hz: number) =>
-    8 + (PITCH_H - 16) * (1 - (Math.log(hz) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)));
+  const step = plotWidth / n;
+  const columnX = (i: number) => padLeft + step * (i + 0.5);
+  const lowest = Math.min(range.low, ...medians) / 1.06;
+  const highest = Math.max(range.high, ...medians) * 1.06;
+  const pitchY = (hz: number) =>
+    8 +
+    (pitchHeight - 16) *
+      (1 - (Math.log(hz) - Math.log(lowest)) / (Math.log(highest) - Math.log(lowest)));
   // Brightness row only once some session measured it; its own scale (min..max of your sessions)
-  const brights = points.map(p => p.brightness).filter((b): b is number => !!b);
-  const hasBright = brights.length > 0;
-  const bLo = Math.min(...brights) * 0.97,
-    bHi = Math.max(...brights) * 1.03;
-  const rangeTop = PITCH_H + GAP,
-    brightTop = rangeTop + RANGE_H + GAP;
-  const strainTop = hasBright ? brightTop + BRIGHT_H + GAP : brightTop;
-  const bottom = compact ? PITCH_H : strainTop + STRAIN_H,
-    total = bottom + 22;
-  const by = (hz: number) => brightTop + 4 + (BRIGHT_H - 8) * (1 - (hz - bLo) / (bHi - bLo || 1));
-  const barW = Math.max(2, Math.min(14, step * 0.6));
+  const brightnesses = points.map(p => p.brightness).filter((b): b is number => !!b);
+  const hasBrightness = brightnesses.length > 0;
+  const darkest = Math.min(...brightnesses) * 0.97;
+  const brightest = Math.max(...brightnesses) * 1.03;
+  const rangeTop = pitchHeight + GAP;
+  const brightnessTop = rangeTop + RANGE_HEIGHT + GAP;
+  const strainTop = hasBrightness ? brightnessTop + BRIGHTNESS_HEIGHT + GAP : brightnessTop;
+  const bottom = compact ? pitchHeight : strainTop + STRAIN_HEIGHT;
+  const total = bottom + 22;
+  const brightnessY = (hz: number) =>
+    brightnessTop + 4 + (BRIGHTNESS_HEIGHT - 8) * (1 - (hz - darkest) / (brightest - darkest || 1));
+  const barWidth = Math.max(2, Math.min(14, step * 0.6));
 
   // Line through sessions that had pitch, in order
   const line = points
-    .map((p, i) => (p.median !== null ? [cx(i), y(p.median)] : null))
+    .map((p, i) => (p.median !== null ? [columnX(i), pitchY(p.median)] : null))
     .filter(Boolean) as number[][];
-  const d = line.map((pt, i) => `${i ? 'L' : 'M'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join('');
+  const linePath = line
+    .map((pt, i) => `${i ? 'L' : 'M'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`)
+    .join('');
 
   // A few date labels: first, last, and evenly in between
-  const labelIdx =
+  const labelColumns =
     n <= 2
       ? points.map((_, i) => i)
       : [0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1];
 
-  const h = hover !== null ? points[hover] : null;
+  const hovered = hover !== null ? points[hover] : null;
 
   return (
     <div className={compact ? 'flex-1 min-h-0 flex flex-col' : undefined}>
@@ -141,18 +140,18 @@ export const PitchTrend: React.FC<{
           aria-label={`Median pitch per session against your range of ${range.low} to ${range.high} Hz`}
         >
           {/* pitch panel */}
-          {gridLines(lo, hi, y).map(g => (
+          {gridLines(lowest, highest, pitchY).map(g => (
             <g key={g}>
               <line
-                x1={PAD_L}
+                x1={padLeft}
                 x2={width}
-                y1={Math.round(y(g)) + 0.5}
-                y2={Math.round(y(g)) + 0.5}
+                y1={Math.round(pitchY(g)) + 0.5}
+                y2={Math.round(pitchY(g)) + 0.5}
                 className="stroke-border"
               />
               <text
-                x={PAD_L - 10}
-                y={y(g)}
+                x={padLeft - 10}
+                y={pitchY(g)}
                 textAnchor="end"
                 dominantBaseline="middle"
                 className="fill-text-muted font-mono text-[12px]"
@@ -162,28 +161,28 @@ export const PitchTrend: React.FC<{
             </g>
           ))}
           <rect
-            x={PAD_L}
-            width={plotW}
-            y={y(range.high)}
-            height={y(range.low) - y(range.high)}
+            x={padLeft}
+            width={plotWidth}
+            y={pitchY(range.high)}
+            height={pitchY(range.low) - pitchY(range.high)}
             className="fill-primary/[0.13]"
           />
           <line
-            x1={PAD_L}
-            x2={PAD_L + plotW}
-            y1={y(range.high)}
-            y2={y(range.high)}
+            x1={padLeft}
+            x2={padLeft + plotWidth}
+            y1={pitchY(range.high)}
+            y2={pitchY(range.high)}
             className="stroke-primary/50"
           />
           <line
-            x1={PAD_L}
-            x2={PAD_L + plotW}
-            y1={y(range.low)}
-            y2={y(range.low)}
+            x1={padLeft}
+            x2={padLeft + plotWidth}
+            y1={pitchY(range.low)}
+            y2={pitchY(range.low)}
             className="stroke-primary/50"
           />
           <motion.path
-            d={d}
+            d={linePath}
             fill="none"
             strokeWidth={2}
             strokeLinejoin="round"
@@ -197,8 +196,8 @@ export const PitchTrend: React.FC<{
               p.median !== null && (
                 <circle
                   key={p.id}
-                  cx={cx(i)}
-                  cy={y(p.median)}
+                  cx={columnX(i)}
+                  cy={pitchY(p.median)}
                   r={hover === i ? 5 : 3.5}
                   className={`transition-[r] duration-150 ${p.median >= range.low && p.median <= range.high ? 'fill-primary' : 'fill-text'}`}
                 />
@@ -209,8 +208,8 @@ export const PitchTrend: React.FC<{
             <>
               {/* time in range */}
               <text
-                x={PAD_L - 10}
-                y={rangeTop + RANGE_H / 2}
+                x={padLeft - 10}
+                y={rangeTop + RANGE_HEIGHT / 2}
                 textAnchor="end"
                 dominantBaseline="middle"
                 className="fill-text-muted text-[12px]"
@@ -218,10 +217,10 @@ export const PitchTrend: React.FC<{
                 In range
               </text>
               <line
-                x1={PAD_L}
-                x2={PAD_L + plotW}
-                y1={rangeTop + RANGE_H + 0.5}
-                y2={rangeTop + RANGE_H + 0.5}
+                x1={padLeft}
+                x2={padLeft + plotWidth}
+                y1={rangeTop + RANGE_HEIGHT + 0.5}
+                y2={rangeTop + RANGE_HEIGHT + 0.5}
                 className="stroke-border-strong"
               />
               {points.map(
@@ -229,10 +228,10 @@ export const PitchTrend: React.FC<{
                   p.median !== null && (
                     <rect
                       key={p.id}
-                      x={cx(i) - barW / 2}
-                      width={barW}
-                      y={rangeTop + RANGE_H * (1 - p.inRangePct / 100)}
-                      height={Math.max(1, (RANGE_H * p.inRangePct) / 100)}
+                      x={columnX(i) - barWidth / 2}
+                      width={barWidth}
+                      y={rangeTop + RANGE_HEIGHT * (1 - p.inRangePct / 100)}
+                      height={Math.max(1, (RANGE_HEIGHT * p.inRangePct) / 100)}
                       rx={1}
                       className={hover === i ? 'fill-primary' : 'fill-primary/55'}
                     />
@@ -240,11 +239,11 @@ export const PitchTrend: React.FC<{
               )}
 
               {/* brightness: higher dot = brighter resonance */}
-              {hasBright && (
+              {hasBrightness && (
                 <>
                   <text
-                    x={PAD_L - 10}
-                    y={brightTop + BRIGHT_H / 2}
+                    x={padLeft - 10}
+                    y={brightnessTop + BRIGHTNESS_HEIGHT / 2}
                     textAnchor="end"
                     dominantBaseline="middle"
                     className="fill-text-muted text-[12px]"
@@ -252,18 +251,18 @@ export const PitchTrend: React.FC<{
                     Brightness
                   </text>
                   <line
-                    x1={PAD_L}
-                    x2={PAD_L + plotW}
-                    y1={brightTop + BRIGHT_H + 0.5}
-                    y2={brightTop + BRIGHT_H + 0.5}
+                    x1={padLeft}
+                    x2={padLeft + plotWidth}
+                    y1={brightnessTop + BRIGHTNESS_HEIGHT + 0.5}
+                    y2={brightnessTop + BRIGHTNESS_HEIGHT + 0.5}
                     className="stroke-border"
                   />
                   {points.map((p, i) =>
                     p.brightness ? (
                       <circle
                         key={p.id}
-                        cx={cx(i)}
-                        cy={by(p.brightness)}
+                        cx={columnX(i)}
+                        cy={brightnessY(p.brightness)}
                         r={hover === i ? 4 : 3}
                         className={hover === i ? 'fill-text' : 'fill-text/55'}
                       />
@@ -274,8 +273,8 @@ export const PitchTrend: React.FC<{
 
               {/* strain */}
               <text
-                x={PAD_L - 10}
-                y={strainTop + STRAIN_H / 2}
+                x={padLeft - 10}
+                y={strainTop + STRAIN_HEIGHT / 2}
                 textAnchor="end"
                 dominantBaseline="middle"
                 className="fill-text-muted text-[12px]"
@@ -287,10 +286,10 @@ export const PitchTrend: React.FC<{
                   p.strain !== null && (
                     <rect
                       key={p.id}
-                      x={cx(i) - barW / 2}
-                      width={barW}
+                      x={columnX(i) - barWidth / 2}
+                      width={barWidth}
                       y={strainTop + 2}
-                      height={STRAIN_H - 4}
+                      height={STRAIN_HEIGHT - 4}
                       rx={2}
                       className={
                         p.strain >= 4
@@ -306,15 +305,15 @@ export const PitchTrend: React.FC<{
           )}
 
           {/* dates */}
-          {Array.from(new Set<number>(labelIdx)).map(i => (
+          {Array.from(new Set<number>(labelColumns)).map(i => (
             <text
               key={i}
-              x={cx(i)}
+              x={columnX(i)}
               y={total - 4}
               textAnchor={i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle'}
               className="fill-text-muted font-mono text-[12px]"
             >
-              {fmtDate(points[i].date)}
+              {formatDate(points[i].date, 'short')}
             </text>
           ))}
 
@@ -323,7 +322,7 @@ export const PitchTrend: React.FC<{
             {points.map((p, i) => (
               <rect
                 key={p.id}
-                x={PAD_L + step * i}
+                x={padLeft + step * i}
                 width={step}
                 y={0}
                 height={bottom}
@@ -336,8 +335,8 @@ export const PitchTrend: React.FC<{
           </g>
           {hover !== null && (
             <line
-              x1={cx(hover)}
-              x2={cx(hover)}
+              x1={columnX(hover)}
+              x2={columnX(hover)}
               y1={0}
               y2={bottom}
               className="stroke-text/25 pointer-events-none"
@@ -346,45 +345,42 @@ export const PitchTrend: React.FC<{
         </svg>
 
         <AnimatePresence>
-          {h && (
+          {hovered && (
             <motion.div
               key="tip"
               className="absolute top-0 pointer-events-none bg-solid border border-border rounded-2xl shadow-pop px-3.5 py-2.5 text-[12.5px] whitespace-nowrap"
-              style={{ left: Math.min(cx(hover!) + 12, width - 190) }}
+              style={{ left: Math.min(columnX(hover!) + 12, width - 190) }}
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1, transition: { duration: 0.15, ease: EASE_OUT } }}
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
             >
               <div className="font-medium text-text">
-                {new Date(h.date).toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                })}
+                {formatDate(hovered.date, 'shortWeekday')}
               </div>
               <div className="text-text-muted mt-0.5">
-                {h.median !== null ? (
+                {hovered.median !== null ? (
                   <>
-                    Median <span className="font-mono tabular-nums text-text">{h.median}</span>
+                    Median{' '}
+                    <span className="font-mono tabular-nums text-text">{hovered.median}</span>
                     {' '}Hz ·{' '}
-                    <span className="font-mono tabular-nums text-text">{h.inRangePct}%</span> in
-                    range
+                    <span className="font-mono tabular-nums text-text">{hovered.inRangePct}%</span>{' '}
+                    in range
                   </>
-                ) : h.kept ? (
+                ) : hovered.kept ? (
                   'Session deleted, strain kept'
                 ) : (
                   'No pitch picked up'
                 )}
               </div>
-              {h.brightness ? (
+              {hovered.brightness ? (
                 <div className="text-text-muted">
                   Brightness{' '}
-                  <span className="font-mono tabular-nums text-text">{h.brightness}</span> Hz
+                  <span className="font-mono tabular-nums text-text">{hovered.brightness}</span> Hz
                 </div>
               ) : null}
-              {h.strain !== null && (
+              {hovered.strain !== null && (
                 <div className="text-text-muted">
-                  Strain: <span className="text-text">{STRAIN_LABELS[h.strain - 1]}</span>
+                  Strain: <span className="text-text">{STRAIN_LABELS[hovered.strain - 1]}</span>
                 </div>
               )}
             </motion.div>

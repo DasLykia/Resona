@@ -193,13 +193,6 @@ export enum AppState {
   PRE_FLIGHT = 'PRE_FLIGHT',
   TRAINING = 'TRAINING',
   POST_SESSION = 'POST_SESSION',
-  PAUSED = 'PAUSED',
-}
-
-export interface SetupData {
-  installDir: string;
-  createShortcut: boolean;
-  completed: boolean;
 }
 
 export interface LevelReward {

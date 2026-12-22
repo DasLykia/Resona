@@ -17,15 +17,14 @@ import {
   IconPlay,
   IconPrev,
 } from '../icons';
+import { EASE_OUT } from '../motion';
+import { formatClock } from '../../services/dates';
+import { FocusNote } from './FocusNote';
+import { useChime } from '../../hooks/useChime';
 
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+const RING_RADIUS = 45;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const OPEN_BLOCK_WEIGHT = 120; // open-ended blocks count as 2 min in the progress hairline
-
-const Clock: React.FC<{ seconds: number }> = ({ seconds }) => (
-  <>
-    {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-  </>
-);
 
 interface FocusSessionProps {
   kind: 'routine' | 'free';
@@ -42,57 +41,6 @@ interface FocusSessionProps {
   onFocusChange: (text: string) => void;
   usualBrightness: number | null; // median of recent sessions, for the meter's reference line
 }
-
-// The user's standing reminder, a chip under the exercise; click to edit it in place
-const FocusNote: React.FC<{ text: string; onChange: (t: string) => void }> = ({
-  text,
-  onChange,
-}) => {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(text);
-  if (editing) {
-    const save = () => {
-      onChange(draft.trim());
-      setEditing(false);
-    };
-    return (
-      <div className="flex items-start gap-2 max-w-[80ch]">
-        <textarea
-          autoFocus
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          aria-label="Your focus for sessions"
-          onKeyDown={e => {
-            if (e.key === 'Escape') setEditing(false);
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save();
-          }}
-          className="flex-1 resize-none [field-sizing:content] min-h-[2.5rem] field px-3.5 py-2 text-[13.5px] leading-relaxed outline-none transition-colors"
-        />
-        <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-          Cancel
-        </Button>
-        <Button size="sm" onClick={save}>
-          Save
-        </Button>
-      </div>
-    );
-  }
-  return (
-    <button
-      onClick={() => {
-        setDraft(text);
-        setEditing(true);
-      }}
-      title="Edit your focus"
-      className="inline-flex items-baseline gap-2 max-w-[80ch] 2xl:max-w-[150ch] text-left text-[13px] rounded-2xl px-3.5 py-2 bg-text/[0.06] hover:bg-text/[0.09] transition-colors"
-    >
-      <span className="shrink-0 font-semibold text-primary">Focus</span>
-      <span className="text-text-muted line-clamp-1">
-        {text || 'Add something to keep in mind while you train'}
-      </span>
-    </button>
-  );
-};
 
 export const FocusSession: React.FC<FocusSessionProps> = ({
   kind,
@@ -116,7 +64,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({
   const [elapsed, setElapsed] = useState(0); // open blocks and free sessions count up
   const [paused, setPaused] = useState(false);
   const [promptIndex, setPromptIndex] = useState(0);
-  const beepCtx = useRef<AudioContext | null>(null);
+  const chime = useChime(beepVolume);
 
   const block = isRoutine ? blocks[index] : null;
   const isOpen = !isRoutine || block!.duration === 0;
@@ -129,51 +77,6 @@ export const FocusSession: React.FC<FocusSessionProps> = ({
   useEffect(() => {
     if (isRoutine) onExercise(index);
   }, [index]);
-  // Closed a moment after the session ends, so the final chime can ring out
-  useEffect(
-    () => () => {
-      const c = beepCtx.current;
-      if (c) window.setTimeout(() => c.close(), 2000);
-    },
-    [],
-  );
-
-  // A soft two-note chime when an exercise ends; a rising three-note one when the routine is done.
-  // Sine tones with a quick fade-in and a long fade-out (no clicks), a touch of the octave for warmth, low-passed.
-  const beep = (finished = false) => {
-    if (beepVolume <= 0) return;
-    const ctx = beepCtx.current ?? (beepCtx.current = new AudioContext());
-    const out = ctx.createBiquadFilter();
-    out.type = 'lowpass';
-    out.frequency.value = 2600;
-    out.connect(ctx.destination);
-    const notes = finished ? [523.25, 659.25, 783.99] : [659.25, 987.77]; // C5 E5 G5, or E5 B5
-    notes.forEach((hz, i) => {
-      const t = ctx.currentTime + 0.02 + i * 0.13;
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(0.22 * beepVolume, t + 0.015);
-      env.gain.exponentialRampToValueAtTime(
-        0.0001,
-        t + (finished && i === notes.length - 1 ? 1.4 : 0.9),
-      );
-      env.connect(out);
-      [
-        [1, 1],
-        [2, 0.12],
-      ].forEach(([mult, level]) => {
-        const osc = ctx.createOscillator(),
-          g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = hz * mult;
-        g.gain.value = level;
-        osc.connect(g).connect(env);
-        osc.start(t);
-        osc.stop(t + 1.5);
-      });
-    });
-  };
-
   const goTo = (i: number) => {
     setIndex(i);
     setTimeLeft(blocks[i].duration);
@@ -184,10 +87,10 @@ export const FocusSession: React.FC<FocusSessionProps> = ({
   const next = () => {
     if (!isRoutine) return;
     if (index < blocks.length - 1) {
-      beep();
+      chime();
       goTo(index + 1);
     } else {
-      beep(true);
+      chime('finished');
       onEnd();
     }
   };
@@ -234,14 +137,17 @@ export const FocusSession: React.FC<FocusSessionProps> = ({
   }, [timeLeft]);
 
   const weights = blocks.map(b => b.duration || OPEN_BLOCK_WEIGHT);
-  const blockDone = (i: number) =>
-    i < index
-      ? 1
-      : i > index
-        ? 0
-        : isOpen
-          ? Math.min(1, elapsed / OPEN_BLOCK_WEIGHT)
-          : 1 - timeLeft / (blocks[i].duration || 1);
+  // How much of an exercise is done, from 0 to 1
+  const blockDone = (i: number) => {
+    if (i < index) return 1;
+    if (i > index) return 0;
+    if (isOpen) return Math.min(1, elapsed / OPEN_BLOCK_WEIGHT);
+    return 1 - timeLeft / (blocks[i].duration || 1);
+  };
+
+  let timerLabel = 'elapsed';
+  if (paused) timerLabel = 'Paused';
+  else if (isRoutine) timerLabel = isOpen ? 'Open-ended' : 'left';
 
   return (
     <div className="h-full flex flex-col">
@@ -303,7 +209,7 @@ export const FocusSession: React.FC<FocusSessionProps> = ({
               <circle
                 cx="50"
                 cy="50"
-                r="45"
+                r={RING_RADIUS}
                 fill="none"
                 strokeWidth="6"
                 className="stroke-text/10"
@@ -312,29 +218,21 @@ export const FocusSession: React.FC<FocusSessionProps> = ({
                 <circle
                   cx="50"
                   cy="50"
-                  r="45"
+                  r={RING_RADIUS}
                   fill="none"
                   strokeWidth="6"
                   strokeLinecap="round"
                   className="stroke-primary transition-[stroke-dashoffset] duration-1000 ease-linear"
-                  strokeDasharray={2 * Math.PI * 45}
-                  strokeDashoffset={2 * Math.PI * 45 * (1 - blockDone(index))}
+                  strokeDasharray={RING_LENGTH}
+                  strokeDashoffset={RING_LENGTH * (1 - blockDone(index))}
                 />
               )}
             </svg>
             <div className="relative text-center">
               <div className="font-mono tabular-nums text-[40px] 2xl:text-[52px] font-bold leading-none tracking-[-0.03em]">
-                <Clock seconds={isOpen ? elapsed : timeLeft} />
+                {formatClock(isOpen ? elapsed : timeLeft)}
               </div>
-              <div className="mt-1.5 text-[13px] font-medium text-text-muted h-4">
-                {paused
-                  ? 'Paused'
-                  : isRoutine && isOpen
-                    ? 'Open-ended'
-                    : isRoutine
-                      ? 'left'
-                      : 'elapsed'}
-              </div>
+              <div className="mt-1.5 text-[13px] font-medium text-text-muted h-4">{timerLabel}</div>
             </div>
           </div>
         </header>

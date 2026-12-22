@@ -4,6 +4,7 @@ import logo from '../../assets/logo.png';
 import { Button } from '../Button';
 import type { Route } from '../shell/Sidebar';
 import { placeCard, type Box } from '../../services/tourPlacement';
+import { EASE_OUT } from '../motion';
 
 export interface TourStep {
   go: Route;
@@ -18,7 +19,6 @@ interface TourProps {
   onEnd: (completed: boolean) => void;
 }
 
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const PAD = 6;
 const GLIDE = 'transition-[left,top,width,height] duration-300 ease-out';
 
@@ -29,16 +29,16 @@ export const Tour: React.FC<TourProps> = ({ steps, onGo, onEnd }) => {
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
-  const step = steps[i],
-    last = i === steps.length - 1;
+  const step = steps[i];
+  const last = i === steps.length - 1;
   const next = () => (last ? onEnd(true) : setI(i + 1));
   const back = () => setI(Math.max(0, i - 1));
 
   useEffect(() => {
     onGo(step.go);
     // Follow the target every frame: pages slide in, and windows get resized
-    let raf = 0,
-      scrolled = false;
+    let raf = 0;
+    let scrolled = false;
     const since = performance.now();
     const tick = () => {
       const el = step.target

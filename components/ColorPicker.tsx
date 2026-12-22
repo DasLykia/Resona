@@ -19,18 +19,18 @@ const PRESETS = [
 
 const hexToHue = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const max = Math.max(r, g, b),
-    d = max - Math.min(r, g, b);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
   if (d === 0) return 0;
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return Math.round((h * 60 + 360) % 360);
 };
 // A hue at the saturation and lightness the theme reads well at
 const hueToHex = (h: number) => {
-  const s = 0.72,
-    l = 0.55,
-    k = (n: number) => (n + h / 30) % 12,
-    a = s * Math.min(l, 1 - l);
+  const s = 0.72;
+  const l = 0.55;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
   const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
   return (
     '#' +

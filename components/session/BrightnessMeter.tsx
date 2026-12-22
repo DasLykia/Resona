@@ -16,8 +16,8 @@ export const BrightnessMeter: React.FC<{
   const [word, setWord] = useState('Listening');
 
   useEffect(() => {
-    let raf = 0,
-      lastWord = 0;
+    let raf = 0;
+    let lastWord = 0;
     const tick = () => {
       const recent = dataRef.current
         .slice(-WINDOW)

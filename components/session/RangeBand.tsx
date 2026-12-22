@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
 import type { PitchRange } from '../../types';
+import { EASE_OUT } from '../motion';
 
 // Log-frequency scale wide enough for both lower and higher speaking voices
 const SCALE_MIN = 70;
 const SCALE_MAX = 420;
-const L0 = Math.log(SCALE_MIN),
-  L1 = Math.log(SCALE_MAX);
+const L0 = Math.log(SCALE_MIN);
+const L1 = Math.log(SCALE_MAX);
 export const toPct = (hz: number) =>
   Math.min(100, Math.max(0, ((Math.log(hz) - L0) / (L1 - L0)) * 100));
 
@@ -34,8 +35,8 @@ export const RangeBand: React.FC<RangeBandProps> = ({
     return counts.map(c => (max ? c / max : 0));
   }, [samples]);
 
-  const lo = toPct(range.low),
-    hi = toPct(range.high);
+  const lo = toPct(range.low);
+  const hi = toPct(range.high);
 
   return (
     <div
@@ -71,7 +72,7 @@ export const RangeBand: React.FC<RangeBandProps> = ({
                   style={{ left: `${center}%`, height: `${Math.max(6, v * 92)}%` }}
                   initial={{ scaleY: 0 }}
                   animate={{ scaleY: 1 }}
-                  transition={{ duration: 0.24, delay: (i / BINS) * 0.2, ease: [0.23, 1, 0.32, 1] }}
+                  transition={{ duration: 0.24, delay: (i / BINS) * 0.2, ease: EASE_OUT }}
                 />
               ) : null;
             })}

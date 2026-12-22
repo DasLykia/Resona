@@ -1,5 +1,6 @@
-import React, { useId } from 'react';
+import { useId } from 'react';
 import { motion } from 'motion/react';
+import { EASE_IN_OUT } from './motion';
 
 interface SegmentedProps<T extends string> {
   value: T;
@@ -7,8 +8,6 @@ interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
   label: string;
 }
-
-const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
 
 export function Segmented<T extends string>({
   value,

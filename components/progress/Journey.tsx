@@ -4,15 +4,9 @@ import type { TrainingSession } from '../../types';
 import type { MonthRecap } from '../../services/recap';
 import { StoredRecording } from '../RecordingPlayer';
 import { Sparkline } from '../Lively';
+import { formatDate, formatMinutes, monthKey, parseDay } from '../../services/dates';
+import { plural } from '../../services/text';
 
-const monthKey = (t: number) => {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
-const monthName = (m: string) => {
-  const [y, mo] = m.split('-').map(Number);
-  return new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-};
 const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex flex-col-reverse">
     <dt className="text-[13px] text-text-muted">{label}</dt>
@@ -31,7 +25,7 @@ export const Journey: React.FC<{
   achievements: React.ReactNode; // shown beside the timeline on wide windows, below it otherwise
 }> = ({ recaps, sessions, title, onOpenSession, achievements }) => {
   const [playing, setPlaying] = useState<string | null>(null);
-  const current = monthKey(Date.now());
+  const current = monthKey();
   const milestones = sessions.filter(s => s.milestone).sort((a, b) => b.startTime - a.startTime);
 
   if (!recaps.length) {
@@ -56,17 +50,17 @@ export const Journey: React.FC<{
           </p>
         )}
         {recaps.map(r => {
-          const inMonth = milestones.filter(s => monthKey(s.startTime) === r.month);
-          const diff =
+          const inMonth = milestones.filter(s => monthKey(new Date(s.startTime)) === r.month);
+          const pitchChange =
             r.startMedian !== null && r.endMedian !== null ? r.endMedian - r.startMedian : null;
           // Small changes in the estimate are noise; only call a direction past ~3%
-          const bChange =
+          const brightnessChange =
             r.startBrightness && r.endBrightness ? r.endBrightness / r.startBrightness - 1 : null;
           return (
             <section key={r.month} className="glass rounded-3xl p-6">
               <div className="flex items-start justify-between gap-6">
                 <h2 className="flex items-baseline gap-2 text-[20px] font-bold tracking-[-0.02em]">
-                  {monthName(r.month)}
+                  {formatDate(parseDay(`${r.month}-01`), 'month')}
                   {r.month === current && (
                     <span className="px-2 py-0.5 rounded-full bg-primary/[0.13] text-primary text-[12px] font-semibold tracking-normal">
                       so far
@@ -77,23 +71,21 @@ export const Journey: React.FC<{
               </div>
               <div>
                 <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
-                  <Fact label={r.daysTrained === 1 ? 'day trained' : 'days trained'}>
-                    {r.daysTrained}
-                  </Fact>
-                  <Fact label="of training">
-                    {r.minutes >= 60
-                      ? `${Math.floor(r.minutes / 60)} h ${r.minutes % 60} min`
-                      : `${r.minutes} min`}
-                  </Fact>
-                  {diff !== null && (
+                  <Fact label={`${plural(r.daysTrained, 'day')} trained`}>{r.daysTrained}</Fact>
+                  <Fact label="of training">{formatMinutes(r.minutes)}</Fact>
+                  {pitchChange !== null && (
                     <Fact label={`median, ${r.startMedian} → ${r.endMedian} Hz`}>
-                      {diff > 0 ? '+' : diff < 0 ? '−' : ''}
-                      {Math.abs(diff)} Hz
+                      {pitchChange > 0 ? '+' : pitchChange < 0 ? '−' : ''}
+                      {Math.abs(pitchChange)} Hz
                     </Fact>
                   )}
-                  {bChange !== null && (
+                  {brightnessChange !== null && (
                     <Fact label="resonance">
-                      {Math.abs(bChange) < 0.03 ? 'Steady' : bChange > 0 ? 'Brighter' : 'Darker'}
+                      {Math.abs(brightnessChange) < 0.03
+                        ? 'Steady'
+                        : brightnessChange > 0
+                          ? 'Brighter'
+                          : 'Darker'}
                     </Fact>
                   )}
                 </dl>
@@ -103,10 +95,7 @@ export const Journey: React.FC<{
                       <li key={s.id} className="px-4 py-3 rounded-2xl bg-text/[0.05]">
                         <div className="flex items-baseline gap-4 text-[13.5px]">
                           <span className="w-14 shrink-0 font-mono tabular-nums text-[12.5px] text-text-muted">
-                            {new Date(s.startTime).toLocaleDateString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                            })}
+                            {formatDate(s.startTime, 'short')}
                           </span>
                           <span className="flex-1 min-w-0 truncate">
                             <span className="text-primary font-medium">{s.milestone}</span>

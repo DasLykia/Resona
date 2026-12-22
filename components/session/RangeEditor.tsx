@@ -3,8 +3,8 @@ import type { PitchRange } from '../../types';
 import { Popover } from '../Popover';
 import { Button } from '../Button';
 
-const MIN_HZ = 60,
-  MAX_HZ = 600;
+const MIN_HZ = 60;
+const MAX_HZ = 600;
 
 // "239–285 Hz · Edit" trigger that opens a small editor growing from it
 export const RangeEditor: React.FC<{
@@ -17,8 +17,8 @@ export const RangeEditor: React.FC<{
   const [low, setLow] = useState(String(range.low));
   const [high, setHigh] = useState(String(range.high));
 
-  const lo = parseInt(low, 10),
-    hi = parseInt(high, 10);
+  const lo = parseInt(low, 10);
+  const hi = parseInt(high, 10);
   const error =
     !Number.isFinite(lo) || !Number.isFinite(hi)
       ? 'Enter both numbers.'

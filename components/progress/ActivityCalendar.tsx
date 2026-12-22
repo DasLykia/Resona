@@ -1,73 +1,67 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { IconChevronLeft, IconChevronRight } from '../icons';
-
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
-const key = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const hm = (min: number) =>
-  min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+import { EASE_OUT } from '../motion';
+import {
+  addDays,
+  dayKey,
+  formatDate,
+  formatMinutes,
+  startOfDay,
+  MONDAY_FIRST,
+  shortWeekday,
+} from '../../services/dates';
+import { isTrainingDay } from '../../services/stats';
+import { plural } from '../../services/text';
 
 interface ActivityCalendarProps {
-  minutesByDay: Record<string, number>; // YYYY-MM-DD -> seconds trained (stats.history)
-  restDays: Record<string, boolean>; // YYYY-MM-DD -> rest/sick
+  secondsByDay: Record<string, number>; // stats.history
+  restDays: Record<string, boolean>;
   trainingDays: number[]; // 0=Sun..6=Sat; empty = every day
   onToggleRest: (day: string) => void;
   onOpenDay: (day: string) => void;
-  single?: boolean; // one month at a time (narrow side column)
 }
 
 // Last month and this month side by side. Each day is a tile that says what happened:
 // minutes trained (darker = longer), Rest, Planned (future), or nothing. Untrained past days stay plain.
 // Trained days open their session; any other day toggles as a rest day.
 export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
-  minutesByDay,
+  secondsByDay,
   restDays,
   trainingDays,
   onToggleRest,
   onOpenDay,
-  single,
 }) => {
   const [offset, setOffset] = useState(0); // months back from the current month
-  const [dir, setDir] = useState(0);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayKey = key(today);
+  const [direction, setDirection] = useState(0); // which way the months slide
+  const today = startOfDay();
   const go = (delta: number) => {
-    setDir(delta);
+    setDirection(delta);
     setOffset(o => Math.max(0, o + delta));
   };
-  const planned = (d: Date) => trainingDays.length === 0 || trainingDays.includes(d.getDay());
 
-  const month = (back: number) => {
+  const renderMonth = (back: number) => {
     const first = new Date(today.getFullYear(), today.getMonth() - back, 1);
-    const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-    const lead = (first.getDay() + 6) % 7; // Monday first
-    const dates = Array.from(
-      { length: count },
-      (_, i) => new Date(first.getFullYear(), first.getMonth(), i + 1),
-    );
-    const trainedDays = dates.filter(d => minutesByDay[key(d)] > 0);
-    const minutes = Math.round(trainedDays.reduce((a, d) => a + minutesByDay[key(d)], 0) / 60);
-    const rests = dates.filter(d => restDays[key(d)] && !minutesByDay[key(d)]).length;
+    const emptyCells = (first.getDay() + 6) % 7; // the grid starts on Monday
+    const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const dates = Array.from({ length }, (_, i) => addDays(first, i));
+    const trainedDays = dates.map(dayKey).filter(day => secondsByDay[day] > 0);
+    const minutes = Math.round(trainedDays.reduce((sum, day) => sum + secondsByDay[day], 0) / 60);
+    const restCount = dates.map(dayKey).filter(day => restDays[day] && !secondsByDay[day]).length;
 
     return (
-      <div key={key(first)} className="min-w-0">
+      <div key={dayKey(first)} className="min-w-0">
         <div className="flex items-baseline justify-between gap-3 mb-3">
-          <h3 className="text-[14.5px] font-semibold">
-            {first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-          </h3>
+          <h3 className="text-[14.5px] font-semibold">{formatDate(first, 'month')}</h3>
           <p className="text-[12.5px] text-text-muted truncate">
             {trainedDays.length ? (
               <>
                 <span className="font-mono tabular-nums text-text">{trainedDays.length}</span>{' '}
-                {trainedDays.length === 1 ? 'day' : 'days'} · {hm(minutes)}
-                {rests > 0 && (
+                {plural(trainedDays.length, 'day')} · {formatMinutes(minutes)}
+                {restCount > 0 && (
                   <>
                     {' '}
-                    · <span className="font-mono tabular-nums">{rests}</span> rest
+                    · <span className="font-mono tabular-nums">{restCount}</span> rest
                   </>
                 )}
               </>
@@ -77,71 +71,26 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
           </p>
         </div>
         <div className="grid grid-cols-7 gap-1.5">
-          {WEEKDAYS.map(w => (
-            <div key={w} className="pb-1 text-center text-[12px] font-semibold text-text-muted">
-              {w}
+          {MONDAY_FIRST.map(day => (
+            <div key={day} className="pb-1 text-center text-[12px] font-semibold text-text-muted">
+              {shortWeekday(day)}
             </div>
           ))}
-          {Array.from({ length: lead }, (_, i) => (
-            <div key={`lead${i}`} />
+          {Array.from({ length: emptyCells }, (_, i) => (
+            <div key={`empty${i}`} />
           ))}
-          {dates.map(d => {
-            const k = key(d);
-            const secs = minutesByDay[k] || 0,
-              mins = Math.round(secs / 60);
-            const future = d > today,
-              isToday = k === todayKey,
-              rest = !!restDays[k] && !secs;
-            // Three shades of trained; the middle one keeps the regular text colour so small labels stay readable
-            const tone =
-              secs >= 1200
-                ? 'bg-primary text-on-primary'
-                : secs >= 600
-                  ? 'bg-primary/45 text-text'
-                  : secs > 0
-                    ? 'bg-primary/20 text-text'
-                    : rest
-                      ? 'bg-text/[0.05] outline outline-1 outline-dashed outline-text/35 -outline-offset-1'
-                      : 'bg-text/[0.03]';
-            // Untrained past days stay plain: rest is part of training, so nothing here reads as failure
-            const status = secs
-              ? `${mins} min`
-              : rest
-                ? 'Rest'
-                : future && planned(d)
-                  ? 'Planned'
-                  : '';
-            // Narrower windows: the minutes alone, and a dot for a planned day, so nothing gets cut off
-            const short = secs ? String(mins) : rest ? 'Rest' : status ? '•' : '';
-            const title = secs
-              ? `${mins} min trained. Click to open the session`
-              : rest
-                ? 'Rest day. Click to unmark'
-                : future
-                  ? 'Click to plan a rest day'
-                  : 'Click to mark as a rest day';
+          {dates.map(date => {
+            const day = dayKey(date);
             return (
-              <button
-                key={k}
-                title={title}
-                onClick={() => (secs ? onOpenDay(k) : onToggleRest(k))}
-                aria-label={`${d.toDateString()}${status ? `, ${status}` : ''}`}
-                aria-pressed={!secs ? rest : undefined}
-                className={`relative h-14 rounded-xl px-2 py-1.5 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 active:scale-[0.97] hover:brightness-110
-                  ${tone} ${isToday ? 'ring-2 ring-primary ring-offset-2 ring-offset-[var(--bg-surface)]' : ''}`}
-              >
-                <span
-                  className={`text-[13px] font-semibold font-mono tabular-nums ${secs ? '' : future ? 'text-text-muted' : 'text-text'}`}
-                >
-                  {d.getDate()}
-                </span>
-                <span
-                  className={`text-[11px] font-medium truncate ${secs ? 'font-mono tabular-nums' : 'text-text-muted'}`}
-                >
-                  <span className="min-[1500px]:hidden">{short}</span>
-                  <span className="hidden min-[1500px]:inline">{status}</span>
-                </span>
-              </button>
+              <DayCell
+                key={day}
+                date={date}
+                seconds={secondsByDay[day] || 0}
+                rest={!!restDays[day]}
+                planned={isTrainingDay(date, trainingDays)}
+                onOpen={() => onOpenDay(day)}
+                onToggleRest={() => onToggleRest(day)}
+              />
             );
           })}
         </div>
@@ -149,7 +98,6 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
     );
   };
 
-  const shown = single ? [offset] : [offset + 1, offset];
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -198,18 +146,81 @@ export const ActivityCalendar: React.FC<ActivityCalendarProps> = ({
         </ul>
       </div>
       <div className="relative overflow-hidden -m-1 p-1">
-        <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+        <AnimatePresence mode="popLayout" initial={false} custom={direction}>
           <motion.div
             key={offset}
-            className={single ? 'grid grid-cols-1' : 'grid grid-cols-1 lg:grid-cols-2 gap-8'}
-            initial={{ opacity: 0, x: dir * -24 }}
+            className="grid grid-cols-1 lg:grid-cols-2 gap-8"
+            initial={{ opacity: 0, x: direction * -24 }}
             animate={{ opacity: 1, x: 0, transition: { duration: 0.22, ease: EASE_OUT } }}
-            exit={{ opacity: 0, x: dir * 24, transition: { duration: 0.18, ease: EASE_OUT } }}
+            exit={{ opacity: 0, x: direction * 24, transition: { duration: 0.18, ease: EASE_OUT } }}
           >
-            {shown.map(month)}
+            {[offset + 1, offset].map(renderMonth)}
           </motion.div>
         </AnimatePresence>
       </div>
     </div>
+  );
+};
+
+const DayCell: React.FC<{
+  date: Date;
+  seconds: number;
+  rest: boolean;
+  planned: boolean;
+  onOpen: () => void;
+  onToggleRest: () => void;
+}> = ({ date, seconds, rest, planned, onOpen, onToggleRest }) => {
+  const today = startOfDay();
+  const isToday = +date === +today;
+  const isFuture = date > today;
+  const trained = seconds > 0;
+  const minutes = Math.round(seconds / 60);
+
+  // Past days without training stay plain: resting is part of training, so nothing here reads as failure
+  let status = '';
+  let shortStatus = ''; // narrow windows: just the minutes, and a dot for a planned day
+  let title = isFuture ? 'Click to plan a rest day' : 'Click to mark as a rest day';
+  if (trained) {
+    status = `${minutes} min`;
+    shortStatus = String(minutes);
+    title = `${minutes} min trained. Click to open the session`;
+  } else if (rest) {
+    status = shortStatus = 'Rest';
+    title = 'Rest day. Click to unmark';
+  } else if (isFuture && planned) {
+    status = 'Planned';
+    shortStatus = '•';
+  }
+
+  // Three shades by length. The middle one keeps the regular text colour so small labels stay readable.
+  let look = 'bg-text/[0.03]';
+  if (seconds >= 20 * 60) look = 'bg-primary text-on-primary';
+  else if (seconds >= 10 * 60) look = 'bg-primary/45 text-text';
+  else if (trained) look = 'bg-primary/20 text-text';
+  else if (rest)
+    look = 'bg-text/[0.05] outline outline-1 outline-dashed outline-text/35 -outline-offset-1';
+
+  let numberColor = isFuture ? 'text-text-muted' : 'text-text';
+  if (trained) numberColor = '';
+
+  return (
+    <button
+      title={title}
+      onClick={trained ? onOpen : onToggleRest}
+      aria-label={`${date.toDateString()}${status ? `, ${status}` : ''}`}
+      aria-pressed={trained ? undefined : rest}
+      className={`relative h-14 rounded-xl px-2 py-1.5 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 active:scale-[0.97] hover:brightness-110
+                  ${look} ${isToday ? 'ring-2 ring-primary ring-offset-2 ring-offset-[var(--bg-surface)]' : ''}`}
+    >
+      <span className={`text-[13px] font-semibold font-mono tabular-nums ${numberColor}`}>
+        {date.getDate()}
+      </span>
+      <span
+        className={`text-[11px] font-medium truncate ${trained ? 'font-mono tabular-nums' : 'text-text-muted'}`}
+      >
+        <span className="min-[1500px]:hidden">{shortStatus}</span>
+        <span className="hidden min-[1500px]:inline">{status}</span>
+      </span>
+    </button>
   );
 };

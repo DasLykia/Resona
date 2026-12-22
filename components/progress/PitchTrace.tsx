@@ -72,8 +72,8 @@ export const PitchTrace: React.FC<PitchTraceProps> = ({
   const x = (i: number, n: number) => PAD_L + (i / Math.max(1, n - 1)) * plotW;
 
   const path = (pts: (number | null)[]) => {
-    let d = '',
-      pen = false;
+    let d = '';
+    let pen = false;
     pts.forEach((p, i) => {
       if (p === null) {
         pen = false;

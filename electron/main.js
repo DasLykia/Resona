@@ -16,7 +16,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import Store from 'electron-store';
-import { registerAutoBackup } from './autoBackup.js';
+import { dayKey, registerAutoBackup } from './autoBackup.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -302,8 +302,6 @@ function applyLogin() {
   app.setLoginItemSettings({ openAtLogin: !!bg.openAtLogin, args: ['--hidden'], name: LOGIN_NAME });
 }
 
-const dayKey = d =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const reminderTime = d => {
   const [h, m] = bg.reminder.time.split(':').map(Number);
   const t = new Date(d);

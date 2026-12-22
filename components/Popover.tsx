@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import { EASE_OUT } from './motion';
 
 interface PopoverProps {
   open: boolean;
@@ -10,8 +11,6 @@ interface PopoverProps {
   label: string;
   children: React.ReactNode;
 }
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 // Portalled (escapes overflow), anchored under its trigger, grows from and shrinks back into the trigger
 export const Popover: React.FC<PopoverProps> = ({
@@ -32,8 +31,8 @@ export const Popover: React.FC<PopoverProps> = ({
     // Opens below the trigger; flips above when it wouldn't fit (offsetHeight ignores the entrance scale)
     const h = panel.current?.offsetHeight ?? 0;
     // Opens on the side with more room, then stays inside the window (it scrolls if it's taller than the window)
-    const roomBelow = window.innerHeight - r.bottom,
-      roomAbove = r.top;
+    const roomBelow = window.innerHeight - r.bottom;
+    const roomAbove = r.top;
     const flip = r.bottom + 6 + h > window.innerHeight - 8 && roomAbove > roomBelow;
     setAbove(flip);
     const want = flip ? r.top - 6 - h : r.bottom + 6;

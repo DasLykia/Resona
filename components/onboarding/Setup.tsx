@@ -4,7 +4,8 @@ import type { PitchRange } from '../../types';
 import { VOICE_DIRECTIONS } from '../../constants';
 import { Button } from '../Button';
 import { MicCheck } from '../session/MicCheck';
-import { TrainingDaysPicker } from '../settings/SettingsView';
+import { TrainingDaysPicker } from '../settings/TrainingDaysPicker';
+import { EASE_OUT } from '../motion';
 
 type DirectionKey = (typeof VOICE_DIRECTIONS)[number]['key'];
 export interface SetupResult {
@@ -24,8 +25,6 @@ interface SetupProps {
   onSkip: () => void;
 }
 
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
 // Three steps that each set something real: direction → range + routine, training days, microphone
 export const Setup: React.FC<SetupProps> = ({
   isUpdate,
@@ -44,8 +43,8 @@ export const Setup: React.FC<SetupProps> = ({
   const [high, setHigh] = useState(String(currentRange.high));
   const [days, setDays] = useState<number[]>(trainingDays);
 
-  const lo = parseInt(low, 10),
-    hi = parseInt(high, 10);
+  const lo = parseInt(low, 10);
+  const hi = parseInt(high, 10);
   const customError =
     direction === 'custom' && (!(lo >= 60 && hi <= 600) || lo >= hi)
       ? 'Enter a low and a high between 60 and 600 Hz, low first.'

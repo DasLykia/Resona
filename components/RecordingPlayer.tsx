@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Button } from './Button';
 import { IconPause, IconPlay } from './icons';
 import { getAudioBlob } from '../services/storage';
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+import { EASE_OUT } from './motion';
+import { formatClock } from '../services/dates';
 
 // Play/pause with blurred icon crossfade; used by every recording player
 export const PlayPauseIcon: React.FC<{ playing: boolean }> = ({ playing }) => (
@@ -25,9 +25,6 @@ export const PlayPauseIcon: React.FC<{ playing: boolean }> = ({ playing }) => (
     </motion.span>
   </AnimatePresence>
 );
-
-export const fmtClock = (s: number) =>
-  `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // WebM from MediaRecorder reports Infinity as its duration in Chromium, so the session length stands in
 export const RecordingPlayer: React.FC<{
@@ -92,8 +89,8 @@ export const RecordingPlayer: React.FC<{
         }}
       />
       <span className="font-mono tabular-nums text-[12.5px] text-text-muted w-24 text-right">
-        {fmtClock(t)}
-        {len ? ` / ${fmtClock(len)}` : ''}
+        {formatClock(t)}
+        {len ? ` / ${formatClock(len)}` : ''}
       </span>
     </div>
   );
@@ -143,7 +140,7 @@ export const SeekBar: React.FC<{
     step={1}
     value={Math.min(value, max || 0)}
     aria-label={label}
-    aria-valuetext={`${fmtClock(value)} of ${fmtClock(max)}`}
+    aria-valuetext={`${formatClock(value)} of ${formatClock(max)}`}
     onChange={e => onSeek(parseFloat(e.target.value))}
     className="seek flex-1"
     style={{ ['--pct' as string]: `${max ? Math.min(100, (value / max) * 100) : 0}%` }}

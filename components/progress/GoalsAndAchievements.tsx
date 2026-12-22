@@ -6,13 +6,14 @@ import { Button } from '../Button';
 import { IconClose } from '../icons';
 import { ConfirmButton } from '../ConfirmButton';
 import { Popover } from '../Popover';
+import { EASE_OUT } from '../motion';
+import { formatDate } from '../../services/dates';
 
 const UNIT: Record<Goal['type'], string> = {
   sessions: 'sessions',
   duration: 'minutes',
   streak: 'day streak',
 };
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 // Baseline for a new goal: progress counts from what the stat is today
 const statFor = (type: Goal['type'], stats: UserStats) =>
@@ -122,10 +123,7 @@ export const Goals: React.FC<GoalsProps> = ({
                     <span className="flex items-center gap-3 shrink-0 text-text-muted">
                       {g.completedAt && (
                         <span className="font-mono tabular-nums text-[12.5px]">
-                          {new Date(g.completedAt).toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                          })}
+                          {formatDate(g.completedAt, 'short')}
                         </span>
                       )}
                       <ConfirmButton

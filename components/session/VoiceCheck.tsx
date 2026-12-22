@@ -4,7 +4,8 @@ import { computePitchStats } from '../../services/pitchStats';
 import { melodyLabel, sessionMelody } from '../../services/melody';
 import { VOICE_CHECK_TEXT } from '../../services/voiceCheck';
 import { Button } from '../Button';
-import { RecordingPlayer, fmtClock } from '../RecordingPlayer';
+import { RecordingPlayer } from '../RecordingPlayer';
+import { formatClock, formatDate } from '../../services/dates';
 
 const Page: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-full overflow-y-auto flex p-6 pt-12">
@@ -72,7 +73,7 @@ export const VoiceCheck: React.FC<{
         {reading && (
           <div className="shrink-0 text-right">
             <p className="text-[30px] font-bold tabular-nums tracking-[-0.03em] leading-tight">
-              {fmtClock(now.seconds)}
+              {formatClock(now.seconds)}
             </p>
             <p
               className={`text-[13px] font-medium ${now.heard ? 'text-primary' : 'text-text-muted'}`}
@@ -182,10 +183,10 @@ export const VoiceCheckResult: React.FC<{
   onDone: () => void;
   onCompare?: () => void;
 }> = ({ session, range, recording, first, onDone, onCompare }) => {
-  const now = computePitchStats(session.pitchData, range),
-    then = first && computePitchStats(first.pitchData, range);
-  const melody = sessionMelody(session),
-    firstMelody = first && sessionMelody(first);
+  const now = computePitchStats(session.pitchData, range);
+  const then = first && computePitchStats(first.pitchData, range);
+  const melody = sessionMelody(session);
+  const firstMelody = first && sessionMelody(first);
   const tile = (label: string, value: React.ReactNode, note: React.ReactNode) => (
     <div className="rounded-3xl bg-text/[0.05] p-5">
       <p className="text-[13px] font-semibold text-text-muted">{label}</p>
@@ -210,13 +211,8 @@ export const VoiceCheckResult: React.FC<{
           'No voice was picked up, so this doesn’t count as your weekly check. Look at the microphone in Settings, then try again.'
         ) : first ? (
           <>
-            Compared with your first check on{' '}
-            {new Date(first.startTime).toLocaleDateString('en-US', {
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-            })}
-            . Voices vary from day to day, so look at the direction over several weeks.
+            Compared with your first check on {formatDate(first.startTime, 'long')}. Voices vary
+            from day to day, so look at the direction over several weeks.
           </>
         ) : (
           'This is your starting point. Read the same text again in a week, and you can hear the difference.'

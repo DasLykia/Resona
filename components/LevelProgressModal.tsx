@@ -1,8 +1,10 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import type { UserStats } from '../types';
-import { LEVEL_REWARDS, THEMES, XP_LEVEL_BASE, XP_PER_MINUTE, XP_PER_SESSION } from '../constants';
+import { LEVEL_REWARDS, THEMES } from '../constants';
+import { XP_PER_MINUTE, XP_PER_SESSION, xpForNextLevel } from '../services/leveling';
 import { Modal } from './Modal';
+import { EASE_OUT } from './motion';
 
 interface LevelProgressModalProps {
   isOpen: boolean;
@@ -16,7 +18,7 @@ export const LevelProgressModal: React.FC<LevelProgressModalProps> = ({
   onClose,
   stats,
 }) => {
-  const need = stats.level * XP_LEVEL_BASE;
+  const need = xpForNextLevel(stats.level);
   const pct = Math.min(100, (stats.xp / need) * 100);
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Level ${stats.level}`} width="max-w-md">
@@ -26,7 +28,7 @@ export const LevelProgressModal: React.FC<LevelProgressModalProps> = ({
             className="h-full bg-primary rounded-full"
             initial={{ width: 0 }}
             animate={{ width: `${pct}%` }}
-            transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
           />
         </div>
         <p className="mt-2 text-text-muted">

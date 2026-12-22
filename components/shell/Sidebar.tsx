@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import logo from '../../assets/logo.png';
+import { plural } from '../../services/text';
 import {
   IconFlame,
   IconProgress,
@@ -9,6 +10,7 @@ import {
   IconSettings,
   IconToday,
 } from '../icons';
+import { EASE_IN_OUT } from '../motion';
 
 export type Section = 'today' | 'progress' | 'routines' | 'settings';
 export interface Route {
@@ -32,8 +34,6 @@ export const SETTINGS_PAGES = [
   { id: 'backup', label: 'Backup' },
   { id: 'updates', label: 'Updates' },
 ] as const;
-
-const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
 
 interface SidebarProps {
   route: Route;
@@ -177,7 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {streak >= 2 ? streak : monthDays}
             </span>
             <span className="block text-[12px] text-text-muted">
-              {streak >= 2 ? 'days in a row' : `${monthDays === 1 ? 'day' : 'days'} this month`}
+              {streak >= 2 ? 'days in a row' : `${plural(monthDays, 'day')} this month`}
             </span>
           </span>
         </span>

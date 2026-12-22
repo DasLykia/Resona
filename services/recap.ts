@@ -1,4 +1,5 @@
 // Monthly recaps for the Journey tab: what you did, and how your voice moved from the start to the end of the month
+import { monthKey } from './dates.ts';
 
 export interface RecapSession {
   startTime: number;
@@ -18,14 +19,10 @@ export interface MonthRecap {
 }
 
 const SAMPLE = 3; // sessions averaged at each end, so one odd session doesn't decide it
-const monthOf = (t: number) => {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
 const mid = (xs: number[]) => {
   if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b),
-    m = Math.floor(s.length / 2);
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
   return Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2);
 };
 
@@ -35,7 +32,7 @@ export const monthRecaps = (
   secondsByDay: Record<string, number>,
 ): MonthRecap[] => {
   const months = new Set([
-    ...sessions.map(s => monthOf(s.startTime)),
+    ...sessions.map(s => monthKey(new Date(s.startTime))),
     ...Object.keys(secondsByDay).map(k => k.slice(0, 7)),
   ]);
   return [...months]
@@ -43,7 +40,7 @@ export const monthRecaps = (
     .reverse()
     .map(month => {
       const inMonth = sessions
-        .filter(s => monthOf(s.startTime) === month)
+        .filter(s => monthKey(new Date(s.startTime)) === month)
         .sort((a, b) => a.startTime - b.startTime);
       const days = Object.entries(secondsByDay).filter(([k, v]) => k.startsWith(month) && v > 0);
       // Start and end only mean something with at least two measured sessions

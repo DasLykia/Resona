@@ -3,9 +3,9 @@ import type { PitchDataPoint, TrainingSession } from '../types';
 // Speech melody: how far the pitch moves inside a phrase, in semitones (piano keys). A phrase is voice without a
 // pause of a quarter second; the lowest and highest tenth are left out so single misread samples don't count.
 // The middle value over all phrases, so one lively sentence doesn't decide it. Null with fewer than 3 phrases.
-const PAUSE_MS = 250,
-  MIN_SAMPLES = 10,
-  MIN_PHRASES = 3;
+const PAUSE_MS = 250;
+const MIN_SAMPLES = 10;
+const MIN_PHRASES = 3;
 
 export const speechMelody = (points: PitchDataPoint[] | undefined): number | null => {
   const phrases: number[][] = [];

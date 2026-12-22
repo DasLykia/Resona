@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+import { plural } from '../services/text';
+import { EASE_OUT } from './motion';
 
 // Counts up to a number when it first appears (and glides to new values), like the figures in a health app
 export const CountUp: React.FC<{ value: number }> = ({ value }) => {
@@ -13,13 +13,13 @@ export const CountUp: React.FC<{ value: number }> = ({ value }) => {
       setShown(value);
       return;
     }
-    const start = performance.now(),
-      a = from.current,
-      ms = 450;
+    const start = performance.now();
+    const a = from.current;
+    const ms = 450;
     let raf = 0;
     const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / ms),
-        eased = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, (t - start) / ms);
+      const eased = 1 - Math.pow(1 - k, 3);
       setShown(Math.round(a + (value - a) * eased));
       if (k < 1) raf = requestAnimationFrame(tick);
       else from.current = value;
@@ -36,11 +36,11 @@ export const Sparkline: React.FC<{ values: number[]; className?: string }> = ({
   className = 'w-[120px] h-8',
 }) => {
   if (values.length < 2) return null;
-  const W = 120,
-    H = 32,
-    lo = Math.min(...values),
-    hi = Math.max(...values),
-    span = hi - lo || 1;
+  const W = 120;
+  const H = 32;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = hi - lo || 1;
   const pts = values.map((v, i) => [
     (i / (values.length - 1)) * W,
     H - 3 - ((v - lo) / span) * (H - 6),
@@ -85,9 +85,9 @@ export const MiniBars: React.FC<{ values: number[] }> = ({ values }) => {
 
 // This week as a ring: planned days trained out of planned days, shown in the middle too
 export const WeekRing: React.FC<{ trained: number; planned: number }> = ({ trained, planned }) => {
-  const r = 42,
-    c = 2 * Math.PI * r,
-    part = planned ? Math.min(1, trained / planned) : 0;
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  const part = planned ? Math.min(1, trained / planned) : 0;
   return (
     <div className="relative w-28 h-28 shrink-0">
       <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
@@ -113,7 +113,7 @@ export const WeekRing: React.FC<{ trained: number; planned: number }> = ({ train
             <span className="text-[15px] text-text-muted">/{planned}</span>
           </div>
           <div className="mt-1 text-[11.5px] font-medium text-text-muted">
-            {planned === 1 ? 'day' : 'days'}
+            {plural(planned, 'day')}
           </div>
         </div>
       </div>

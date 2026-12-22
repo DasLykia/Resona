@@ -12,8 +12,8 @@ const after = (text: string, words: string) => {
 // The exercise's own pattern, else the one its instructions describe, else a gentle default
 export const breathPattern = (b: Pick<ExerciseBlock, 'breath' | 'description'>): BreathPattern => {
   if (b.breath) return b.breath;
-  const i = after(b.description, 'in|inhale|ein|einatmen'),
-    o = after(b.description, 'out|exhale|aus|ausatmen');
+  const i = after(b.description, 'in|inhale|ein|einatmen');
+  const o = after(b.description, 'out|exhale|aus|ausatmen');
   return i && o
     ? { in: i, hold: after(b.description, 'hold|halten|anhalten') ?? 0, out: o }
     : DEFAULT;
@@ -28,9 +28,9 @@ export interface BreathMoment {
 
 // Where in the cycle a moment is: the phase, whole seconds left in it, circle size 0..1, and which breath
 export const breathAt = (p: BreathPattern, seconds: number): BreathMoment => {
-  const total = p.in + p.hold + p.out,
-    t = seconds % total,
-    breath = Math.floor(seconds / total) + 1;
+  const total = p.in + p.hold + p.out;
+  const t = seconds % total;
+  const breath = Math.floor(seconds / total) + 1;
   const ease = (k: number) => (1 - Math.cos(Math.PI * k)) / 2;
   if (t < p.in) return { phase: 'in', left: Math.ceil(p.in - t), size: ease(t / p.in), breath };
   if (t < p.in + p.hold)

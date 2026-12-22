@@ -1,4 +1,5 @@
-import type { Routine } from '../types';
+import type { AppSettings, Routine } from '../types';
+import { addDays, dayKey, formatDate } from './dates.ts';
 
 // Saved settings from ≤1.0.5 had one `currentRoutine` and an optional free-text `simplePlanText`.
 // Turn them into the routines list without losing anything the user wrote.
@@ -85,3 +86,41 @@ export const todayRoutineId = (
   todayKey: string,
   weekday: number,
 ) => (override?.date === todayKey ? override.routineId : (plan[weekday] ?? null));
+
+type RoutineSettings = Pick<
+  AppSettings,
+  'routines' | 'weekPlan' | 'todayOverride' | 'activeRoutineId'
+>;
+
+export const plannedTodayId = ({ weekPlan, todayOverride }: RoutineSettings) =>
+  todayRoutineId(weekPlan, todayOverride, dayKey(), new Date().getDay());
+
+// The routine that Start runs. On a rest day that's the last one picked; one always exists.
+export const activeRoutineOf = (settings: RoutineSettings) =>
+  settings.routines.find(r => r.id === plannedTodayId(settings)) ??
+  settings.routines.find(r => r.id === settings.activeRoutineId) ??
+  settings.routines[0];
+
+// "Shorter session" after a strained week. Exercises without a time limit stay open.
+export const halfTime = (routine: Routine): Routine => ({
+  ...routine,
+  name: `${routine.name} (half time)`,
+  blocks: routine.blocks.map(block =>
+    block.duration ? { ...block, duration: Math.max(15, Math.round(block.duration / 2)) } : block,
+  ),
+});
+
+// The next day the plan has a routine for, looking a week ahead
+export const nextPlanned = (
+  { routines, weekPlan }: RoutineSettings,
+  restDays: Record<string, boolean>,
+) => {
+  for (let ahead = 1; ahead <= 7; ahead++) {
+    const date = addDays(new Date(), ahead);
+    const routine = routines.find(r => r.id === weekPlan[date.getDay()]);
+    if (routine && !restDays[dayKey(date)]) {
+      return { day: ahead === 1 ? 'tomorrow' : formatDate(date, 'weekday'), routine };
+    }
+  }
+  return null;
+};

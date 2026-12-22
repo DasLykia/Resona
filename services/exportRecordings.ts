@@ -1,10 +1,35 @@
+import type { Recording, Routine, TrainingSession } from '../types';
+import { sessionTitle } from './sessions';
 import { getAudioBlob } from './storage';
-import { blobToWav } from './wav';
+import { blobToWav, exportName } from './wav';
 
 export interface ExportItem {
   recordingId: string;
   name: string;
 }
+
+// Every stored recording. The ones whose session was deleted have no title of their own.
+export const exportItems = (
+  sessions: TrainingSession[],
+  recordings: Recording[],
+  routines: Routine[],
+): ExportItem[] => {
+  const ofSessions = sessions.flatMap(session =>
+    session.recordingId
+      ? [
+          {
+            recordingId: session.recordingId,
+            name: exportName(session.startTime, sessionTitle(session, routines)),
+          },
+        ]
+      : [],
+  );
+  const exported = new Set(ofSessions.map(item => item.recordingId));
+  const others = recordings
+    .filter(recording => !exported.has(recording.id))
+    .map(({ id, date }) => ({ recordingId: id, name: exportName(date, 'Recording') }));
+  return [...ofSessions, ...others];
+};
 
 const wavOf = async (recordingId: string) => {
   const blob = await getAudioBlob(recordingId);
@@ -32,8 +57,8 @@ export const exportAll = async (
 ): Promise<{ written: number; failed: number } | null> => {
   const files = window.resonaFiles;
   if (files && !(await files.chooseExportFolder())) return null;
-  let written = 0,
-    failed = 0;
+  let written = 0;
+  let failed = 0;
   for (const [i, item] of items.entries()) {
     onProgress(i, items.length);
     try {

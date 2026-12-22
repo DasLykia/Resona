@@ -1,7 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+import { EASE_OUT } from './motion';
 
 // One quiet sentence under a page title the first time a page is opened; "Got it" folds it away for good
 export const PageHint: React.FC<{

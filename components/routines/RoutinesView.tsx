@@ -2,18 +2,17 @@ import React, { useRef, useState } from 'react';
 import type { Routine } from '../../types';
 import { ROUTINE_TEMPLATES } from '../../constants';
 import { copyRoutine, routineLength, WeekPlan } from '../../services/routines';
+import { MONDAY_FIRST, shortWeekday, weekdayName } from '../../services/dates';
+import { routineFromTemplate } from '../../services/settings';
 import { Button } from '../Button';
 import { Popover } from '../Popover';
 import { RoutineEditor } from './RoutineEditor';
 
 const newId = () => crypto.randomUUID();
-const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first; values are Date.getDay()
-const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 // "Mon, Thu" for the days a routine is planned on
 export const daysLabel = (plan: WeekPlan, id: string) => {
-  const days = ORDER.filter(d => plan[d] === id);
-  return days.length === 7 ? 'Every day' : days.map(d => SHORT[d]).join(', ');
+  const days = MONDAY_FIRST.filter(d => plan[d] === id);
+  return days.length === 7 ? 'Every day' : days.map(shortWeekday).join(', ');
 };
 
 interface RoutinePageProps {
@@ -156,7 +155,7 @@ export const WeekPlanEditor: React.FC<{
         Which routine Start runs on each day. Rest days never break your streak.
       </p>
       <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 min-[1500px]:grid-cols-7 gap-2">
-        {ORDER.map(d => (
+        {MONDAY_FIRST.map(d => (
           <label
             key={d}
             className={`block p-2.5 rounded-2xl ${d === today ? 'bg-primary/[0.13]' : 'bg-text/[0.05]'}`}
@@ -164,12 +163,12 @@ export const WeekPlanEditor: React.FC<{
             <span
               className={`block mb-2 px-1 text-[12.5px] font-semibold ${d === today ? 'text-primary' : 'text-text-muted'}`}
             >
-              {SHORT[d]}
+              {shortWeekday(d)}
               {d === today && ' · Today'}
             </span>
             <select
               value={plan[d] ?? ''}
-              aria-label={`Routine on ${FULL[d]}`}
+              aria-label={`Routine on ${weekdayName(d)}`}
               onChange={e => onChange(plan.map((x, i) => (i === d ? e.target.value || null : x)))}
               className={`w-full h-9 rounded-full border border-border bg-solid/70 px-3 text-[13px] font-medium outline-none focus:border-primary transition-colors truncate ${plan[d] ? '' : 'text-text-muted'}`}
             >
@@ -219,19 +218,7 @@ export const NewRoutineMenu: React.FC<{ onCreate: (r: Routine) => void }> = ({ o
             </span>
           </button>
           {ROUTINE_TEMPLATES.map(t => (
-            <button
-              key={t.key}
-              className={item}
-              onClick={() =>
-                pick(
-                  copyRoutine(
-                    { name: t.name, blocks: t.blocks.map(b => ({ ...b, id: '' })) },
-                    t.name,
-                    newId,
-                  ),
-                )
-              }
-            >
+            <button key={t.key} className={item} onClick={() => pick(routineFromTemplate(t))}>
               <span className="block text-[13.5px]">{t.name}</span>
               <span className="block text-[12.5px] text-text-muted">{t.summary}</span>
             </button>

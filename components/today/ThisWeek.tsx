@@ -2,10 +2,17 @@ import React, { useRef, useState } from 'react';
 import { Popover } from '../Popover';
 import { Button } from '../Button';
 import { WeekRing } from '../Lively';
-
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const key = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+import {
+  addDays,
+  dayKey,
+  DAY_MS,
+  formatDate,
+  parseDay,
+  startOfDay,
+  weekOf,
+} from '../../services/dates';
+import { isTrainingDay } from '../../services/stats';
+import { plural } from '../../services/text';
 
 interface ThisWeekProps {
   secondsByDay: Record<string, number>; // stats.history
@@ -29,16 +36,7 @@ export const ThisWeek: React.FC<ThisWeekProps> = ({
   onToggleRest,
   onTimeOff,
 }) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    return d;
-  });
-  const isPlanned = (d: Date) => trainingDays.length === 0 || trainingDays.includes(d.getDay());
+  const daysToGo = planned - trained;
 
   return (
     <section className="flex items-center gap-6">
@@ -53,8 +51,8 @@ export const ThisWeek: React.FC<ThisWeekProps> = ({
           <p className="text-[13px] text-text-muted tabular-nums">
             {[
               planned > 0 &&
-                (trained < planned
-                  ? `${planned - trained} planned ${planned - trained === 1 ? 'day' : 'days'} to go`
+                (daysToGo > 0
+                  ? `${daysToGo} planned ${plural(daysToGo, 'day')} to go`
                   : 'Week done'),
               minutes >= 1 && `${Math.round(minutes)} min trained`,
             ]
@@ -63,51 +61,17 @@ export const ThisWeek: React.FC<ThisWeekProps> = ({
           </p>
         </div>
         <div className="grid grid-cols-7 gap-1.5">
-          {days.map((d, i) => {
-            const k = key(d),
-              secs = secondsByDay[k] || 0,
-              rest = !!restDays[k];
-            const future = d > today,
-              isToday = +d === +today,
-              plannedDay = isPlanned(d);
-            // A past planned day without training stays blank: rest is part of training
-            const state = secs
-              ? `${Math.round(secs / 60)} min`
-              : rest
-                ? 'Rest'
-                : isToday
-                  ? plannedDay
-                    ? 'Today'
-                    : 'Off'
-                  : future
-                    ? plannedDay
-                      ? 'Planned'
-                      : 'Off'
-                    : plannedDay
-                      ? ''
-                      : 'Off';
-            const canToggle = !secs; // upcoming days too, so time off can be planned ahead
+          {weekOf().map(date => {
+            const day = dayKey(date);
             return (
-              <div key={k}>
-                <button
-                  disabled={!canToggle}
-                  onClick={() => onToggleRest(k)}
-                  aria-label={`${d.toLocaleDateString('en-US', { weekday: 'long' })}: ${state || 'no training'}${canToggle ? (rest ? '. Click to unmark rest day' : '. Click to mark as rest day') : ''}`}
-                  className={`w-full h-[72px] rounded-2xl px-1.5 2xl:px-2.5 py-2 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 enabled:active:scale-[0.97] disabled:cursor-default
-                  ${secs ? 'bg-primary text-on-primary' : rest ? 'bg-text/[0.03] outline outline-1 outline-dashed outline-text/35 -outline-offset-1' : isToday ? 'bg-primary/[0.12] enabled:hover:bg-primary/[0.18]' : 'bg-text/[0.05] enabled:hover:bg-text/[0.09]'}`}
-                >
-                  <span
-                    className={`text-[12px] font-semibold ${secs ? 'text-on-primary/80' : isToday ? 'text-primary' : 'text-text-muted'}`}
-                  >
-                    {DAY_NAMES[i]}
-                  </span>
-                  <span
-                    className={`text-[12px] 2xl:text-[13px] ${secs ? 'font-semibold font-mono tabular-nums' : 'text-text-muted'}`}
-                  >
-                    {state}
-                  </span>
-                </button>
-              </div>
+              <DayTile
+                key={day}
+                date={date}
+                seconds={secondsByDay[day] || 0}
+                rest={!!restDays[day]}
+                planned={isTrainingDay(date, trainingDays)}
+                onToggleRest={() => onToggleRest(day)}
+              />
             );
           })}
         </div>
@@ -122,28 +86,74 @@ export const ThisWeek: React.FC<ThisWeekProps> = ({
   );
 };
 
-const MAX_DAYS = 60;
-const addDays = (k: string, n: number) => {
-  const [y, m, d] = k.split('-').map(Number);
-  return key(new Date(y, m - 1, d + n));
+const DayTile: React.FC<{
+  date: Date;
+  seconds: number;
+  rest: boolean;
+  planned: boolean;
+  onToggleRest: () => void;
+}> = ({ date, seconds, rest, planned, onToggleRest }) => {
+  const today = startOfDay();
+  const isToday = +date === +today;
+  const trained = seconds > 0;
+
+  let status = planned ? '' : 'Off'; // a planned day that passed without training stays blank: no blame
+  if (trained) status = `${Math.round(seconds / 60)} min`;
+  else if (rest) status = 'Rest';
+  else if (planned && isToday) status = 'Today';
+  else if (planned && date > today) status = 'Planned';
+
+  let look = 'bg-text/[0.05] enabled:hover:bg-text/[0.09]';
+  if (trained) look = 'bg-primary text-on-primary';
+  else if (rest)
+    look = 'bg-text/[0.03] outline outline-1 outline-dashed outline-text/35 -outline-offset-1';
+  else if (isToday) look = 'bg-primary/[0.12] enabled:hover:bg-primary/[0.18]';
+
+  let nameColor = 'text-text-muted';
+  if (trained) nameColor = 'text-on-primary/80';
+  else if (isToday) nameColor = 'text-primary';
+
+  // Upcoming days can be marked too, so time off can be planned ahead
+  const action = rest ? '. Click to unmark rest day' : '. Click to mark as rest day';
+  return (
+    <div>
+      <button
+        disabled={trained}
+        onClick={onToggleRest}
+        aria-label={`${formatDate(date, 'weekday')}: ${status || 'no training'}${trained ? '' : action}`}
+        className={`w-full h-[72px] rounded-2xl px-1.5 2xl:px-2.5 py-2 flex flex-col justify-between text-left transition-[background-color,transform] duration-150 enabled:active:scale-[0.97] disabled:cursor-default
+                  ${look}`}
+      >
+        <span className={`text-[12px] font-semibold ${nameColor}`}>
+          {formatDate(date, 'weekday').slice(0, 3)}
+        </span>
+        <span
+          className={`text-[12px] 2xl:text-[13px] ${trained ? 'font-semibold font-mono tabular-nums' : 'text-text-muted'}`}
+        >
+          {status}
+        </span>
+      </button>
+    </div>
+  );
 };
+
+const MAX_DAYS_OFF = 60;
+const inSixDays = () => dayKey(addDays(startOfDay(), 6));
 
 // Ill or away for a while: mark a whole stretch as rest in one go
 const TimeOff: React.FC<{ onConfirm: (from: string, to: string) => void }> = ({ onConfirm }) => {
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const today = key(new Date());
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(addDays(today, 6));
-  const span =
-    from && to ? Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000) + 1 : 0;
+  const [from, setFrom] = useState(dayKey());
+  const [to, setTo] = useState(inSixDays());
+  const span = from && to ? Math.round((+parseDay(to) - +parseDay(from)) / DAY_MS) + 1 : 0;
   const error =
     !from || !to
       ? 'Pick both dates.'
       : span < 1
         ? 'The last day is before the first.'
-        : span > MAX_DAYS
-          ? `At most ${MAX_DAYS} days at once.`
+        : span > MAX_DAYS_OFF
+          ? `At most ${MAX_DAYS_OFF} days at once.`
           : null;
   const field =
     'h-8 w-full field px-2 text-[13px] font-mono tabular-nums outline-none transition-colors [color-scheme:light_dark]';
@@ -152,8 +162,8 @@ const TimeOff: React.FC<{ onConfirm: (from: string, to: string) => void }> = ({ 
       <button
         ref={trigger}
         onClick={() => {
-          setFrom(today);
-          setTo(addDays(today, 6));
+          setFrom(dayKey());
+          setTo(inSixDays());
           setOpen(o => !o);
         }}
         aria-expanded={open}
@@ -197,8 +207,8 @@ const TimeOff: React.FC<{ onConfirm: (from: string, to: string) => void }> = ({ 
           <p className={`mt-2 text-[12.5px] ${error ? 'text-danger' : 'text-text-muted'}`}>
             {error ?? (
               <>
-                <span className="font-mono tabular-nums">{span}</span> {span === 1 ? 'day' : 'days'}
-                . Days you already trained stay as they are.
+                <span className="font-mono tabular-nums">{span}</span> {plural(span, 'day')}. Days
+                you already trained stay as they are.
               </>
             )}
           </p>

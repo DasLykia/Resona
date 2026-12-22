@@ -5,9 +5,9 @@ export interface Box {
   height: number;
 }
 
-const GAP = 16,
-  EDGE = 16,
-  TOP = 48; // TOP keeps clear of the window buttons
+const GAP = 16;
+const EDGE = 16;
+const TOP = 48; // TOP keeps clear of the window buttons
 
 // Where the tour's card goes: beside the highlighted box on a side with room, kept inside the window.
 // Without a box it sits in the middle; if no side has room, in the bottom right corner.
@@ -16,17 +16,17 @@ export const placeCard = (
   card: { width: number; height: number },
   win: { width: number; height: number },
 ) => {
-  const maxX = win.width - card.width - EDGE,
-    maxY = win.height - card.height - EDGE;
+  const maxX = win.width - card.width - EDGE;
+  const maxY = win.height - card.height - EDGE;
   if (!box)
     return {
       left: Math.round((win.width - card.width) / 2),
       top: Math.max(TOP, Math.round((win.height - card.height) / 2)),
     };
-  const right = box.left + box.width + GAP,
-    below = box.top + box.height + GAP;
-  const x = Math.max(EDGE, Math.min(box.left, maxX)),
-    y = Math.max(TOP, Math.min(box.top, maxY));
+  const right = box.left + box.width + GAP;
+  const below = box.top + box.height + GAP;
+  const x = Math.max(EDGE, Math.min(box.left, maxX));
+  const y = Math.max(TOP, Math.min(box.top, maxY));
   const sides = {
     right: right <= maxX && { left: right, top: y },
     below: below <= maxY && { left: x, top: Math.max(TOP, below) },

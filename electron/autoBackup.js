@@ -10,8 +10,8 @@ const HOST =
     .hostname()
     .replace(/[^\w-]/g, '_')
     .slice(0, 40) || 'PC';
-const PREFIX = 'Resona auto backup ',
-  SUFFIX = ` (${HOST}).resona`;
+const PREFIX = 'Resona auto backup ';
+const SUFFIX = ` (${HOST}).resona`;
 export const fileName = day => PREFIX + day + SUFFIX;
 export const dayKey = d =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -55,8 +55,8 @@ export const registerAutoBackup = (ipcMain, { getDir, chooseDir, openDir }) => {
   };
 
   ipcMain.handle('backup:info', async (event, everyDays) => {
-    const dir = getDir(),
-      files = await listBackups(dir);
+    const dir = getDir();
+    const files = await listBackups(dir);
     const bytes = files.length ? (await fs.stat(path.join(dir, files[0].name))).size : 0;
     return {
       dir,
@@ -73,15 +73,15 @@ export const registerAutoBackup = (ipcMain, { getDir, chooseDir, openDir }) => {
 
   ipcMain.handle('backup:begin', async () => {
     await abandon();
-    const dir = getDir(),
-      day = dayKey(new Date());
+    const dir = getDir();
+    const day = dayKey(new Date());
     await fs.mkdir(dir, { recursive: true });
     // Left behind when Resona was closed halfway through one
     for (const n of await fs.readdir(dir))
       if (n.startsWith(PREFIX) && n.endsWith(SUFFIX + '.part'))
         await fs.rm(path.join(dir, n), { force: true });
-    const target = path.join(dir, fileName(day)),
-      part = target + '.part';
+    const target = path.join(dir, fileName(day));
+    const part = target + '.part';
     open = { handle: await fs.open(part, 'w'), part, target, dir, day };
   });
   ipcMain.handle('backup:append', async (event, data) => {

@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-
-const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
+import { EASE_IN_OUT } from './motion';
 
 interface SwitchProps {
   checked: boolean;

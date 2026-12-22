@@ -190,3 +190,16 @@ export const listAudioIds = async (): Promise<string[]> => {
     request.onerror = () => reject(request.error);
   });
 };
+
+// Deletes everything and starts Resona like new
+export const resetApp = async () => {
+  try {
+    await clearAllAudioBlobs();
+    await replaceSessions([]);
+  } catch (e) {
+    console.error('Failed to delete recordings or sessions', e);
+  }
+  window.velopackApi?.clearAppData();
+  localStorage.clear();
+  window.location.reload();
+};

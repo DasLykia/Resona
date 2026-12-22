@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { PitchRange, TrainingSession } from '../../types';
 import { computePitchStats, STRAIN_LABELS } from '../../services/pitchStats';
@@ -10,8 +10,7 @@ import { ExerciseResults } from './ExerciseResults';
 import { exerciseResults } from '../../services/exerciseResults';
 import { recordedSeconds } from '../../services/recordingTime';
 import { melodyLabel, sessionMelody } from '../../services/melody';
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+import { EASE_OUT } from '../motion';
 
 // "+4 Hz vs last time": the change since the session before
 const Delta: React.FC<{ v: number; unit: string }> = ({ v, unit }) => (
@@ -30,8 +29,8 @@ const Delta: React.FC<{ v: number; unit: string }> = ({ v, unit }) => (
 
 // Time in range as a ring that fills after the card appears
 const SummaryRing: React.FC<{ pct: number }> = ({ pct }) => {
-  const r = 22,
-    c = 2 * Math.PI * r;
+  const r = 22;
+  const c = 2 * Math.PI * r;
   return (
     <svg viewBox="0 0 56 56" className="w-14 h-14 -rotate-90 shrink-0" aria-hidden="true">
       <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" className="stroke-text/10" />
@@ -262,8 +261,8 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({
                 className="mt-3 grid grid-cols-5 gap-1.5"
               >
                 {STRAIN_LABELS.map((label, i) => {
-                  const value = i + 1,
-                    active = strain === value;
+                  const value = i + 1;
+                  const active = strain === value;
                   return (
                     <button
                       key={label}

@@ -64,8 +64,8 @@ export const MicCheck: React.FC<MicCheckProps> = ({
 
   const checkNoise = () => {
     setNoise('checking');
-    let total = 0,
-      n = 0;
+    let total = 0;
+    let n = 0;
     const start = performance.now();
     const tick = () => {
       if (performance.now() - start > 3000) {

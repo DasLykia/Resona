@@ -1,30 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { PitchRange, TrainingSession } from '../../types';
-import { computePitchStats, STRAIN_LABELS, strainFromEffort } from '../../services/pitchStats';
+import { STRAIN_LABELS } from '../../services/pitchStats';
 import { Button } from '../Button';
 import { ConfirmButton } from '../ConfirmButton';
-import { StoredRecording } from '../RecordingPlayer';
-import { ExportButton } from '../ExportButton';
-import { exportName } from '../../services/wav';
 import { IconChevronRight } from '../icons';
-import { PitchTrace } from './PitchTrace';
 import { MiniTrace } from './MiniTrace';
-import { useWide } from '../useWide';
-import { ExerciseResults } from '../session/ExerciseResults';
-import { audioToSession, recordedSeconds } from '../../services/recordingTime';
-import { melodyLabel, sessionMelody } from '../../services/melody';
+import { useWide } from '../../hooks/useWide';
+import { EASE_IN_OUT, EASE_OUT } from '../motion';
+import { formatClock, formatDate, formatTime } from '../../services/dates';
+import { sessionPitch, sessionStrain } from '../../services/sessions';
+import { SessionDetail } from './SessionDetail';
+import { plural } from '../../services/text';
 
-const PAGE = 25;
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+const PAGE = 25; // rows shown at first, and added by "Show more"
 // Fits the 880px minimum window; time of day only shows on wide windows
 // The pitch line shows where the list has room: below 1536px (no detail pane) and again from 1800px
 const COLS =
   'grid grid-cols-[8.25rem_minmax(6rem,1fr)_3.5rem_4.5rem_4rem_5.75rem_1rem] xl:max-2xl:grid-cols-[8.25rem_minmax(8rem,1fr)_minmax(7rem,1fr)_3.5rem_4.5rem_4rem_5.75rem_1rem] min-[1800px]:grid-cols-[8.25rem_minmax(8rem,1fr)_minmax(7rem,1.4fr)_3.5rem_4.5rem_4rem_5.75rem_1rem] gap-3 xl:gap-4 items-center';
 const TRACE = 'hidden xl:max-2xl:block min-[1800px]:block';
-
-export const sessionStrain = (s: TrainingSession) =>
-  s.healthLog ? (s.healthLog.strain ?? strainFromEffort(s.healthLog.effort)) : null;
 
 interface SessionListProps {
   sessions: TrainingSession[]; // newest first
@@ -71,27 +65,19 @@ export const SessionList: React.FC<SessionListProps> = ({
       sessions.map(s => ({
         s,
         date: new Date(s.startTime),
-        stats: computePitchStats(s.pitchData, s.targetRange ?? range),
+        stats: sessionPitch(s, range),
         strain: sessionStrain(s),
       })),
     [sessions, range],
   );
 
-  const q = query.trim().toLowerCase();
-  const filtered = q
+  const search = query.trim().toLowerCase();
+  const filtered = search
     ? rows.filter(
         r =>
-          r.date
-            .toLocaleDateString('en-US', {
-              weekday: 'long',
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-            })
-            .toLowerCase()
-            .includes(q) ||
-          title(r.s).toLowerCase().includes(q) ||
-          (r.s.notes || '').toLowerCase().includes(q),
+          formatDate(r.date, 'full').toLowerCase().includes(search) ||
+          title(r.s).toLowerCase().includes(search) ||
+          (r.s.notes || '').toLowerCase().includes(search),
       )
     : rows;
 
@@ -118,11 +104,11 @@ export const SessionList: React.FC<SessionListProps> = ({
     };
   }, [highlight?.at]);
 
-  const toggleSel = (id: string) =>
+  const toggleSelected = (id: string) =>
     setSelected(prev => {
-      const n = new Set(prev);
-      n.has(id) ? n.delete(id) : n.add(id);
-      return n;
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
     });
   const stopSelecting = () => {
     setSelecting(false);
@@ -172,7 +158,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                     message={
                       <>
                         Delete <span className="font-mono tabular-nums">{selected.size}</span>{' '}
-                        session{selected.size === 1 ? '' : 's'}?
+                        {plural(selected.size, 'session')}?
                         {syncDelete ? ' Their recordings are deleted too.' : ''}
                       </>
                     }
@@ -229,7 +215,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                   hidden: { opacity: 0, y: 4 },
                   shown: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } },
                 }}
-                transition={{ layout: { duration: 0.22, ease: [0.65, 0, 0.35, 1] } }}
+                transition={{ layout: { duration: 0.22, ease: EASE_IN_OUT } }}
                 className={`my-0.5 rounded-2xl transition-colors duration-700 ${flashId === s.id ? 'bg-primary/[0.08]' : wide && open ? 'bg-primary/[0.12]' : ''}`}
               >
                 <div className="flex items-center">
@@ -238,23 +224,23 @@ export const SessionList: React.FC<SessionListProps> = ({
                       type="checkbox"
                       className="ml-4 -mr-1 shrink-0"
                       checked={selected.has(s.id)}
-                      onChange={() => toggleSel(s.id)}
+                      onChange={() => toggleSelected(s.id)}
                       aria-label={`Select session on ${date.toLocaleDateString()}`}
                     />
                   )}
                   <button
                     onClick={() =>
-                      selecting ? toggleSel(s.id) : setOpenId(open && !wide ? null : s.id)
+                      selecting ? toggleSelected(s.id) : setOpenId(open && !wide ? null : s.id)
                     }
                     aria-expanded={wide ? undefined : open}
                     aria-current={wide && open ? 'true' : undefined}
                     className={`${COLS} flex-1 px-4 py-3 text-left text-[13.5px] hover:bg-text/[0.04] transition-colors rounded-2xl`}
                   >
                     <span className="font-mono tabular-nums text-[12.5px] whitespace-nowrap">
-                      {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      {formatDate(date, 'short')}
                       <span className="hidden xl:inline text-text-muted">
                         {' '}
-                        · {date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                        · {formatTime(date)}
                       </span>
                     </span>
                     <span className="truncate">
@@ -266,7 +252,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                       <MiniTrace data={s.pitchData} range={s.targetRange ?? range} />
                     </span>
                     <span className="font-mono tabular-nums text-[12.5px] text-right">
-                      {Math.floor(s.duration / 60)}:{String(s.duration % 60).padStart(2, '0')}
+                      {formatClock(s.duration)}
                     </span>
                     <span className="font-mono tabular-nums text-[12.5px] text-right">
                       {stats.median ?? '–'}
@@ -344,17 +330,7 @@ export const SessionList: React.FC<SessionListProps> = ({
               >
                 <h2 className="text-[20px] font-bold tracking-[-0.02em]">{title(openSession)}</h2>
                 <p className="mt-0.5 mb-4 text-[13px] text-text-muted">
-                  {new Date(openSession.startTime).toLocaleDateString('en-US', {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}{' '}
-                  at{' '}
-                  {new Date(openSession.startTime).toLocaleTimeString('en-US', {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
+                  {formatDate(openSession.startTime, 'full')} at {formatTime(openSession.startTime)}
                 </p>
                 <SessionDetail
                   session={openSession}
@@ -382,189 +358,5 @@ export const SessionList: React.FC<SessionListProps> = ({
         </aside>
       )}
     </div>
-  );
-};
-
-const SessionDetail: React.FC<{
-  session: TrainingSession;
-  range: PitchRange;
-  syncDelete: boolean;
-  title: string;
-  onUpdateNote: (id: string, note: string) => void;
-  onDelete: (id: string) => void;
-  onRemoveRecording: (recordingId: string) => void;
-  onSetMilestone: (id: string, title: string | undefined) => void;
-}> = ({
-  session,
-  range,
-  syncDelete,
-  title,
-  onUpdateNote,
-  onSetMilestone,
-  onDelete,
-  onRemoveRecording,
-}) => {
-  const [note, setNote] = useState(session.notes ?? '');
-  const [playhead, setPlayhead] = useState<number | null>(null);
-  const dirty = note !== (session.notes ?? '');
-  const wide = useWide();
-  const melody = useMemo(() => sessionMelody(session), [session.pitchData]);
-
-  return (
-    <div className="space-y-5">
-      <MilestoneRow value={session.milestone} onSave={t => onSetMilestone(session.id, t)} />
-      <PitchTrace
-        traces={[{ data: session.pitchData ?? [], tone: 'accent' }]}
-        range={range}
-        durationMs={session.duration * 1000}
-        playheadMs={playhead}
-        height={wide ? 240 : 150}
-      />
-      {session.recordingId && (
-        <StoredRecording
-          id={session.recordingId}
-          fallbackLength={recordedSeconds(session)}
-          onTime={t => setPlayhead(audioToSession(session, t * 1000))}
-        />
-      )}
-      {melody && (
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3 rounded-2xl bg-text/[0.04] text-[13.5px]">
-          <span className="font-medium">Speech melody</span>
-          <span>
-            <span className="font-semibold">{melodyLabel(melody.value)}</span>{' '}
-            <span className="tabular-nums text-text-muted">
-              {melody.value} semitones{melody.mixed && ', all exercises'}
-            </span>
-          </span>
-        </p>
-      )}
-      <ExerciseResults session={session} range={range} />
-      <div>
-        <label htmlFor={`note-${session.id}`} className="block text-[13px] text-text-muted mb-1.5">
-          Note
-        </label>
-        <textarea
-          id={`note-${session.id}`}
-          value={note}
-          onChange={e => setNote(e.target.value)}
-          placeholder="Anything worth remembering about this session?"
-          className="w-full min-h-[4rem] resize-y field px-3 py-2 text-[13.5px] leading-relaxed outline-none transition-colors placeholder:text-text-muted"
-        />
-        <div className="flex items-center justify-between mt-2">
-          <div className="flex gap-1">
-            <ConfirmButton
-              align="start"
-              confirmLabel="Delete session"
-              message={
-                <>
-                  Delete this session?
-                  {syncDelete && session.recordingId ? ' Its recording is deleted too.' : ''}
-                </>
-              }
-              onConfirm={() => onDelete(session.id)}
-            >
-              Delete session
-            </ConfirmButton>
-            {session.recordingId && !syncDelete && (
-              <ConfirmButton
-                align="start"
-                confirmLabel="Remove recording"
-                message="Remove the audio but keep this session’s log and pitch data?"
-                onConfirm={() => onRemoveRecording(session.recordingId!)}
-              >
-                Remove recording
-              </ConfirmButton>
-            )}
-            {session.recordingId && (
-              <ExportButton
-                recordingId={session.recordingId}
-                name={exportName(session.startTime, title)}
-              />
-            )}
-          </div>
-          {dirty && (
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setNote(session.notes ?? '')}>
-                Cancel
-              </Button>
-              <Button size="sm" onClick={() => onUpdateNote(session.id, note)}>
-                Save note
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// A session worth remembering ("First time over 200 Hz"); shows on the Journey tab
-const MilestoneRow: React.FC<{ value?: string; onSave: (title: string | undefined) => void }> = ({
-  value,
-  onSave,
-}) => {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value ?? '');
-  const link =
-    "relative before:absolute before:-inset-1.5 before:content-[''] text-[12.5px] text-text-muted hover:text-text transition-colors";
-  if (editing) {
-    const save = () => {
-      onSave(draft.trim() || undefined);
-      setEditing(false);
-    };
-    return (
-      <div className="flex items-center gap-2">
-        <input
-          autoFocus
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          maxLength={80}
-          placeholder="e.g. First time over 200 Hz"
-          aria-label="Milestone title"
-          onKeyDown={e => {
-            if (e.key === 'Enter') save();
-            if (e.key === 'Escape') setEditing(false);
-          }}
-          className="flex-1 min-w-0 h-9 rounded-full border border-border focus:border-primary bg-surface px-2.5 text-[13.5px] outline-none transition-colors placeholder:text-text-muted"
-        />
-        <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
-          Cancel
-        </Button>
-        <Button size="sm" onClick={save}>
-          Save
-        </Button>
-      </div>
-    );
-  }
-  return value ? (
-    <div className="flex items-baseline gap-4">
-      <p className="text-[13.5px]">
-        <span className="text-text-muted">Milestone</span>{' '}
-        <span className="text-primary font-medium">{value}</span>
-      </p>
-      <button
-        onClick={() => {
-          setDraft(value);
-          setEditing(true);
-        }}
-        className={link}
-      >
-        Rename
-      </button>
-      <button onClick={() => onSave(undefined)} className={link}>
-        Remove
-      </button>
-    </div>
-  ) : (
-    <Button
-      variant="secondary"
-      size="sm"
-      onClick={() => {
-        setDraft('');
-        setEditing(true);
-      }}
-    >
-      Mark as milestone
-    </Button>
   );
 };

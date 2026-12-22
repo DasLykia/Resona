@@ -5,6 +5,7 @@ import { ConfirmButton } from '../ConfirmButton';
 import { StoredRecording } from '../RecordingPlayer';
 import { ExportButton } from '../ExportButton';
 import { exportName } from '../../services/wav';
+import { formatDate } from '../../services/dates';
 
 // Recordings no session points to any more (their session was deleted while recordings were kept)
 export const OtherRecordings: React.FC<{
@@ -18,11 +19,7 @@ export const OtherRecordings: React.FC<{
         <li key={r.id} className="px-4 py-3 rounded-2xl bg-text/[0.04]">
           <div className="flex items-center gap-4 text-[13.5px]">
             <span className="font-mono tabular-nums text-[12.5px] w-40">
-              {new Date(r.date).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-              })}
+              {formatDate(r.date, 'shortWithYear')}
             </span>
             <span className="flex-1 truncate text-text-muted">
               <span className="font-mono tabular-nums">{Math.round(r.duration / 60)}</span> min ·{' '}
