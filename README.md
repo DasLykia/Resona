@@ -40,7 +40,7 @@ A session fills the window, so nothing else competes for attention:
 
 - The current exercise with its instructions, and a timer inside a ring that fills as the exercise runs.
 - A live pitch line drawn against your target range (for example 165–255 Hz). It turns thick and coloured while you're inside the range.
-- A resonance meter that shows, and says in words, whether your voice is brighter or darker than usual.
+- A resonance meter that shows, and says in words, whether your voice is brighter or darker than usual. It estimates this from the formants, the frequencies your throat and mouth amplify.
 - A breathing guide for breathing exercises: a circle that grows and shrinks with your in-breath, hold and out-breath, in the seconds you set.
 - Phrases to read aloud, a reference tone to match, and a soft chime between exercises.
 - Keyboard control: Space pauses, the arrow keys move between exercises, and holding R plays the reference tone.

@@ -17,7 +17,7 @@ export const measureResonance = (samples: ArrayLike<number>, sampleRate: number)
   return spacing >= LOWEST && spacing <= HIGHEST ? Math.round(spacing) : null;
 };
 
-// Median resonance of a session. Null when it wasn't measured: sessions up to version 2026.12.22 have only
+// Median resonance of a session. Null when it wasn't measured: sessions from before this measure have only
 // `brightness`, an older measure that depended on vowels and can't be compared with this one.
 export const medianResonance = (points?: PitchDataPoint[]): number | null => {
   const xs = (points ?? [])
