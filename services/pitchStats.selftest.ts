@@ -1,6 +1,13 @@
 // Run: node --experimental-strip-types services/pitchStats.selftest.ts
 import assert from 'node:assert/strict';
-import { bucketPitch, computePitchStats, rangeAround, rangeCenter, strainFromEffort, trendEnds } from './pitchStats.ts';
+import {
+  bucketPitch,
+  computePitchStats,
+  rangeAround,
+  rangeCenter,
+  strainFromEffort,
+  trendEnds,
+} from './pitchStats.ts';
 
 const r = { low: 200, high: 250 };
 const pts = (hz: number[]) => hz.map((pitch, i) => ({ time: i * 50, pitch }));
@@ -14,7 +21,12 @@ assert.ok(Math.abs(s.inRangeSeconds - 0.15) < 1e-9);
 
 // Bounds are inclusive; nothing voiced is not 100%
 assert.equal(computePitchStats(pts([200, 250]), r).inRangePct, 100);
-assert.deepEqual(computePitchStats(pts([-1, -1]), r), { voicedSeconds: 0, inRangeSeconds: 0, inRangePct: 0, median: null });
+assert.deepEqual(computePitchStats(pts([-1, -1]), r), {
+  voicedSeconds: 0,
+  inRangeSeconds: 0,
+  inRangePct: 0,
+  median: null,
+});
 assert.equal(computePitchStats(undefined, r).median, null);
 
 // Legacy migration: 261 Hz → about 239–285 Hz, centre back near 261

@@ -1,13 +1,13 @@
 // color-mix keeps opacity modifiers (bg-primary/10) working on CSS-variable colours
-const token = (v) => `color-mix(in oklch, var(${v}) calc(<alpha-value> * 100%), transparent)`;
+const token = v => `color-mix(in oklch, var(${v}) calc(<alpha-value> * 100%), transparent)`;
 
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
-    "./index.html",
-    "./*.{js,ts,jsx,tsx}",
-    "./components/**/*.{js,ts,jsx,tsx}",
-    "./services/**/*.{js,ts,jsx,tsx}"
+    './index.html',
+    './*.{js,ts,jsx,tsx}',
+    './components/**/*.{js,ts,jsx,tsx}',
+    './services/**/*.{js,ts,jsx,tsx}',
   ],
   darkMode: ['selector', '[data-mode="dark"]'],
   theme: {
@@ -49,8 +49,8 @@ export default {
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-      }
+      },
     },
   },
   plugins: [],
-}
+};

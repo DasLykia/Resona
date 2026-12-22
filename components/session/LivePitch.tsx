@@ -5,7 +5,8 @@ import { rangeCenter } from '../../services/pitchStats';
 
 const WINDOW_MS = 20000;
 // Outside this it's a detection error, not a voice
-const HZ_MIN = 60, HZ_MAX = 600;
+const HZ_MIN = 60,
+  HZ_MAX = 600;
 
 type Status = 'listening' | 'in' | 'below' | 'above';
 
@@ -25,14 +26,24 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
-  const [readout, setReadout] = useState<{ hz: number | null; status: Status }>({ hz: null, status: 'listening' });
+  const [readout, setReadout] = useState<{ hz: number | null; status: Status }>({
+    hz: null,
+    status: 'listening',
+  });
   const rangeRef = useRef(range);
   rangeRef.current = range;
 
   useEffect(() => {
-    const c = canvas.current!, w = wrap.current!, p = probe.current!;
+    const c = canvas.current!,
+      w = wrap.current!,
+      p = probe.current!;
     const ctx = c.getContext('2d')!;
-    let raf = 0, lastReadout = 0, L0 = 0, L1 = 0, colors = { primary: '', ink: '', muted: '', line: '', band: '' }, lastColors = 0;
+    let raf = 0,
+      lastReadout = 0,
+      L0 = 0,
+      L1 = 0,
+      colors = { primary: '', ink: '', muted: '', line: '', band: '' },
+      lastColors = 0;
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
@@ -45,9 +56,14 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
     resize();
 
     const draw = (now: number) => {
-      const W = w.clientWidth, H = w.clientHeight;
-      const padL = 44, padR = 16, padT = 12, padB = 12;
-      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const W = w.clientWidth,
+        H = w.clientHeight;
+      const padL = 44,
+        padR = 16,
+        padT = 12,
+        padB = 12;
+      const plotW = W - padL - padR,
+        plotH = H - padT - padB;
 
       if (now - lastColors > 500) {
         colors = {
@@ -67,13 +83,18 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       const x = (t: number) => padL + ((t - tStart) / WINDOW_MS) * plotW;
 
       // The scale zooms to your range with some room, and glides wider when your voice leaves it, so the line is never off the chart
-      let lo = r.low / 1.3, hi = r.high * 1.3;
+      let lo = r.low / 1.3,
+        hi = r.high * 1.3;
       for (let k = data.length - 1; k >= 0 && data[k].time >= tStart; k--) {
         const hz = data[k].pitch;
-        if (hz >= HZ_MIN && hz <= HZ_MAX) { lo = Math.min(lo, hz / 1.08); hi = Math.max(hi, hz * 1.08); }
+        if (hz >= HZ_MIN && hz <= HZ_MAX) {
+          lo = Math.min(lo, hz / 1.08);
+          hi = Math.max(hi, hz * 1.08);
+        }
       }
       const ease = L1 ? 0.08 : 1;
-      L0 += (Math.log(lo) - L0) * ease; L1 += (Math.log(hi) - L1) * ease;
+      L0 += (Math.log(lo) - L0) * ease;
+      L1 += (Math.log(hi) - L1) * ease;
       const y = (hz: number) => padT + plotH - ((Math.log(hz) - L0) / (L1 - L0)) * plotH;
 
       ctx.clearRect(0, 0, W, H);
@@ -83,39 +104,62 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'right';
       for (const t of gridLines(Math.exp(L0), Math.exp(L1), y, 36)) {
-        ctx.strokeStyle = colors.line; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(padL, Math.round(y(t)) + 0.5); ctx.lineTo(W - padR, Math.round(y(t)) + 0.5); ctx.stroke();
-        ctx.fillStyle = colors.muted; ctx.fillText(String(t), padL - 10, y(t));
+        ctx.strokeStyle = colors.line;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, Math.round(y(t)) + 0.5);
+        ctx.lineTo(W - padR, Math.round(y(t)) + 0.5);
+        ctx.stroke();
+        ctx.fillStyle = colors.muted;
+        ctx.fillText(String(t), padL - 10, y(t));
       }
 
       // the range band, brighter while the newest sample is inside it
       const head = data[data.length - 1];
-      const headIn = !!head && head.pitch >= r.low && head.pitch <= r.high && tEnd - head.time < 300;
-      const yHi = y(r.high), yLo = y(r.low);
-      ctx.globalAlpha = headIn ? 0.22 : 0.1; ctx.fillStyle = colors.band;
+      const headIn =
+        !!head && head.pitch >= r.low && head.pitch <= r.high && tEnd - head.time < 300;
+      const yHi = y(r.high),
+        yLo = y(r.low);
+      ctx.globalAlpha = headIn ? 0.22 : 0.1;
+      ctx.fillStyle = colors.band;
       ctx.fillRect(padL, yHi, plotW, yLo - yHi);
-      ctx.globalAlpha = 0.5; ctx.strokeStyle = colors.band;
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = colors.band;
       ctx.beginPath();
-      ctx.moveTo(padL, Math.round(yHi) + 0.5); ctx.lineTo(W - padR, Math.round(yHi) + 0.5);
-      ctx.moveTo(padL, Math.round(yLo) + 0.5); ctx.lineTo(W - padR, Math.round(yLo) + 0.5);
+      ctx.moveTo(padL, Math.round(yHi) + 0.5);
+      ctx.lineTo(W - padR, Math.round(yHi) + 0.5);
+      ctx.moveTo(padL, Math.round(yLo) + 0.5);
+      ctx.lineTo(W - padR, Math.round(yLo) + 0.5);
       ctx.stroke();
       ctx.globalAlpha = 1;
 
       // trace: walk back from the newest sample; break on silence or big jumps
       let i = Math.max(0, data.length - 1); // no samples yet when the mic check is skipped
       while (i > 0 && data[i - 1].time >= tStart) i--;
-      ctx.lineWidth = 2.25; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 2.25;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       let prev: PitchDataPoint | null = null;
       for (; i < data.length; i++) {
         const pt = data[i];
-        if (pt.pitch < HZ_MIN || pt.pitch > HZ_MAX) { prev = null; continue; }
-        if (prev && Math.abs(12 * Math.log2(pt.pitch / prev.pitch)) < 4 && pt.time - prev.time < 200) {
+        if (pt.pitch < HZ_MIN || pt.pitch > HZ_MAX) {
+          prev = null;
+          continue;
+        }
+        if (
+          prev &&
+          Math.abs(12 * Math.log2(pt.pitch / prev.pitch)) < 4 &&
+          pt.time - prev.time < 200
+        ) {
           const inBand = pt.pitch >= r.low && pt.pitch <= r.high;
           // In range: thick accent line. Outside: thin grey, so the difference reads at a glance while speaking.
           ctx.strokeStyle = inBand ? colors.primary : colors.muted;
           ctx.lineWidth = inBand ? 3.25 : 1.75;
           ctx.globalAlpha = inBand ? 1 : 0.7;
-          ctx.beginPath(); ctx.moveTo(x(prev.time), y(prev.pitch)); ctx.lineTo(x(pt.time), y(pt.pitch)); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x(prev.time), y(prev.pitch));
+          ctx.lineTo(x(pt.time), y(pt.pitch));
+          ctx.stroke();
         }
         prev = pt;
       }
@@ -125,8 +169,10 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       if (now - lastReadout > 120) {
         lastReadout = now;
         const recent: number[] = [];
-        for (let k = data.length - 1; k >= 0 && data[k].time > tEnd - 300; k--) if (data[k].pitch > 0) recent.push(data[k].pitch);
-        if (recent.length < 2) setReadout(o => (o.status === 'listening' ? o : { hz: null, status: 'listening' }));
+        for (let k = data.length - 1; k >= 0 && data[k].time > tEnd - 300; k--)
+          if (data[k].pitch > 0) recent.push(data[k].pitch);
+        if (recent.length < 2)
+          setReadout(o => (o.status === 'listening' ? o : { hz: null, status: 'listening' }));
         else {
           recent.sort((a, b) => a - b);
           const hz = Math.round(recent[Math.floor(recent.length / 2)]);
@@ -140,10 +186,16 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       if (last && last.pitch >= HZ_MIN && last.pitch <= HZ_MAX) {
         const inBand = last.pitch >= r.low && last.pitch <= r.high;
         ctx.fillStyle = inBand ? colors.primary : colors.muted;
-        ctx.beginPath(); ctx.arc(x(last.time), y(last.pitch), inBand ? 5 : 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x(last.time), y(last.pitch), inBand ? 5 : 4, 0, Math.PI * 2);
+        ctx.fill();
         if (inBand) {
-          ctx.globalAlpha = 0.3; ctx.lineWidth = 2; ctx.strokeStyle = colors.primary;
-          ctx.beginPath(); ctx.arc(x(last.time), y(last.pitch), 10, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 0.3;
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = colors.primary;
+          ctx.beginPath();
+          ctx.arc(x(last.time), y(last.pitch), 10, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.globalAlpha = 1;
         }
       }
@@ -151,23 +203,39 @@ export const LivePitch: React.FC<LivePitchProps> = ({ dataRef, range, aside }) =
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, [dataRef]);
 
-  const statusText = { listening: 'Listening', in: 'In range', below: 'Below range', above: 'Above range' }[readout.status];
+  const statusText = {
+    listening: 'Listening',
+    in: 'In range',
+    below: 'Below range',
+    above: 'Above range',
+  }[readout.status];
 
   return (
     <div className="relative h-full flex flex-col">
       <span ref={probe} className="hidden" />
       <div className="flex items-end justify-between gap-6 pb-3">
         <div className="flex items-baseline gap-3">
-          <span className={`font-mono tabular-nums inline-block min-w-[1.9em] font-bold text-[48px] 2xl:text-[72px] leading-none tracking-[-0.04em] transition-colors duration-150 ${readout.status === 'in' ? 'text-primary' : 'text-text'}`}>
+          <span
+            className={`font-mono tabular-nums inline-block min-w-[1.9em] font-bold text-[48px] 2xl:text-[72px] leading-none tracking-[-0.04em] transition-colors duration-150 ${readout.status === 'in' ? 'text-primary' : 'text-text'}`}
+          >
             {readout.hz ?? '–––'}
           </span>
           <span className="text-[15px] 2xl:text-[20px] text-text-muted">Hz</span>
-          <span className={`ml-2 text-[24px] 2xl:text-[36px] font-semibold tracking-[-0.02em] transition-colors duration-150 ${
-            readout.status === 'in' ? 'text-primary' : readout.status === 'listening' ? 'text-text-muted' : 'text-text'
-          }`}>
+          <span
+            className={`ml-2 text-[24px] 2xl:text-[36px] font-semibold tracking-[-0.02em] transition-colors duration-150 ${
+              readout.status === 'in'
+                ? 'text-primary'
+                : readout.status === 'listening'
+                  ? 'text-text-muted'
+                  : 'text-text'
+            }`}
+          >
             {statusText}
           </span>
         </div>
@@ -192,7 +260,8 @@ const RefTone: React.FC<{ hz: number }> = ({ hz }) => {
   const start = () => {
     if (node.current) return;
     const ctx = ctxRef.current ?? (ctxRef.current = new AudioContext());
-    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain();
     osc.frequency.value = hz;
     gain.gain.setValueAtTime(0, ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 0.04);
@@ -202,7 +271,8 @@ const RefTone: React.FC<{ hz: number }> = ({ hz }) => {
     setOn(true);
   };
   const stop = () => {
-    const n = node.current, ctx = ctxRef.current;
+    const n = node.current,
+      ctx = ctxRef.current;
     if (!n || !ctx) return;
     n.gain.gain.cancelScheduledValues(ctx.currentTime);
     n.gain.gain.setValueAtTime(n.gain.gain.value, ctx.currentTime);
@@ -211,29 +281,58 @@ const RefTone: React.FC<{ hz: number }> = ({ hz }) => {
     node.current = null;
     setOn(false);
   };
-  useEffect(() => () => { stop(); ctxRef.current?.close(); }, []);
+  useEffect(
+    () => () => {
+      stop();
+      ctxRef.current?.close();
+    },
+    [],
+  );
   // Hold R anywhere in the session (not while typing) to hear the tone
   const live = useRef({ start, stop });
   live.current = { start, stop };
   useEffect(() => {
-    const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    const down = (e: KeyboardEvent) => { if ((e.key === 'r' || e.key === 'R') && !e.repeat && !typing(e)) live.current.start(); };
-    const up = (e: KeyboardEvent) => { if (e.key === 'r' || e.key === 'R') live.current.stop(); };
+    const typing = (e: KeyboardEvent) =>
+      e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    const down = (e: KeyboardEvent) => {
+      if ((e.key === 'r' || e.key === 'R') && !e.repeat && !typing(e)) live.current.start();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.key === 'r' || e.key === 'R') live.current.stop();
+    };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
   }, []);
 
   return (
     <button
-      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop}
-      onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } }}
-      onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') stop(); }}
+      onPointerDown={start}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onKeyDown={e => {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+          e.preventDefault();
+          start();
+        }
+      }}
+      onKeyUp={e => {
+        if (e.key === ' ' || e.key === 'Enter') stop();
+      }}
       onBlur={stop}
       title="Hold, or hold R"
       className={`h-9 px-4 rounded-full text-[13px] font-semibold transition-colors ${on ? 'bg-primary text-on-primary' : 'bg-primary/[0.13] text-primary hover:bg-primary/[0.2]'}`}
     >
-      {on ? <>Playing <span className="font-mono tabular-nums">{hz}</span> Hz</> : 'Hold for reference tone'}
+      {on ? (
+        <>
+          Playing <span className="font-mono tabular-nums">{hz}</span> Hz
+        </>
+      ) : (
+        'Hold for reference tone'
+      )}
     </button>
   );
 };

@@ -1,14 +1,18 @@
 import type { TrainingSession } from '../types';
 
 // Weekly voice check: the same short text every time, so two recordings compare like with like
-export const VOICE_CHECK_TEXT = 'On Saturday morning I walked down to the river with my neighbour and her small brown dog. The sun was out, but the wind was still cold. Do you know that feeling, when spring is almost here? We talked about our plans for the summer, laughed about nothing at all, and shared a warm roll from the bakery. On the way home, the dog found a stick twice his size. Of course, he carried it all the way back!';
+export const VOICE_CHECK_TEXT =
+  'On Saturday morning I walked down to the river with my neighbour and her small brown dog. The sun was out, but the wind was still cold. Do you know that feeling, when spring is almost here? We talked about our plans for the summer, laughed about nothing at all, and shared a warm roll from the bakery. On the way home, the dog found a stick twice his size. Of course, he carried it all the way back!';
 export const MIN_CHECK_SECONDS = 10;
 
 // Checks that count: some voice was picked up
-export const isCheck = (s: TrainingSession) => s.mode === 'check' && !!s.pitchData?.some(p => p.pitch > 0);
+export const isCheck = (s: TrainingSession) =>
+  s.mode === 'check' && !!s.pitchData?.some(p => p.pitch > 0);
 // Oldest first, only the ones that read this text
 export const checksOf = (sessions: TrainingSession[], text: string | undefined) =>
-  sessions.filter(s => isCheck(s) && s.checkText === text).sort((a, b) => a.startTime - b.startTime);
+  sessions
+    .filter(s => isCheck(s) && s.checkText === text)
+    .sort((a, b) => a.startTime - b.startTime);
 
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 // A week of calendar days after the last check, or after "Skip this week"

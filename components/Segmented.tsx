@@ -10,10 +10,19 @@ interface SegmentedProps<T extends string> {
 
 const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
 
-export function Segmented<T extends string>({ value, options, onChange, label }: SegmentedProps<T>) {
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: SegmentedProps<T>) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex p-1 rounded-full bg-text/[0.07]">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="inline-flex p-1 rounded-full bg-text/[0.07]"
+    >
       {options.map(o => {
         const active = o.value === value;
         return (

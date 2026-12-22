@@ -1,4 +1,3 @@
-
 import type { UpdateInfo } from 'velopack';
 
 export interface IVelopackAPI {
@@ -19,7 +18,12 @@ export interface BackgroundConfig {
   skip: string[]; // YYYY-MM-DD: rest and time-off days, and today once trained
 }
 
-export interface BackupInfo { dir: string; last: { day: string; bytes: number } | null; count: number; due: boolean }
+export interface BackupInfo {
+  dir: string;
+  last: { day: string; bytes: number } | null;
+  count: number;
+  due: boolean;
+}
 
 declare global {
   interface Window {

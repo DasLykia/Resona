@@ -9,9 +9,13 @@ export interface PitchStats {
 
 const SAMPLE_SECONDS = 0.05; // App samples pitch every 50ms
 
-export const computePitchStats = (data: PitchDataPoint[] | undefined, range: PitchRange): PitchStats => {
+export const computePitchStats = (
+  data: PitchDataPoint[] | undefined,
+  range: PitchRange,
+): PitchStats => {
   const voiced = (data || []).map(p => p.pitch).filter(p => p > 0);
-  if (voiced.length === 0) return { voicedSeconds: 0, inRangeSeconds: 0, inRangePct: 0, median: null };
+  if (voiced.length === 0)
+    return { voicedSeconds: 0, inRangeSeconds: 0, inRangePct: 0, median: null };
 
   const inRange = voiced.filter(p => p >= range.low && p <= range.high).length;
   const sorted = [...voiced].sort((a, b) => a - b);
@@ -27,7 +31,11 @@ export const computePitchStats = (data: PitchDataPoint[] | undefined, range: Pit
 };
 
 // Median voiced pitch per time bucket (one bucket ≈ one pixel); null where nothing was voiced
-export const bucketPitch = (data: PitchDataPoint[], durationMs: number, buckets: number): (number | null)[] => {
+export const bucketPitch = (
+  data: PitchDataPoint[],
+  durationMs: number,
+  buckets: number,
+): (number | null)[] => {
   const bins: number[][] = Array.from({ length: buckets }, () => []);
   for (const p of data) {
     if (p.pitch <= 0 || p.time < 0 || p.time > durationMs) continue;

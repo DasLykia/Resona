@@ -12,7 +12,13 @@ interface ModalProps {
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, width = 'max-w-md' }) => {
+export const Modal: React.FC<ModalProps> = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  width = 'max-w-md',
+}) => {
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -29,7 +35,9 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: 0.2, ease: EASE_OUT } }}
           exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }}
-          onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+          onMouseDown={e => {
+            if (e.target === e.currentTarget) onClose();
+          }}
         >
           <motion.div
             role="dialog"
@@ -50,9 +58,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
                 <IconClose />
               </button>
             </div>
-            <div className="px-6 pb-6 pt-2 overflow-y-auto flex-1">
-              {children}
-            </div>
+            <div className="px-6 pb-6 pt-2 overflow-y-auto flex-1">{children}</div>
           </motion.div>
         </motion.div>
       )}

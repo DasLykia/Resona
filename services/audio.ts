@@ -1,6 +1,5 @@
-
-import { PitchDetector } from "pitchy";
-import { spectralCentroid } from "./resonance";
+import { PitchDetector } from 'pitchy';
+import { spectralCentroid } from './resonance';
 
 export class AudioService {
   private audioContext: AudioContext | null = null;
@@ -10,7 +9,7 @@ export class AudioService {
   private analyserNode: AnalyserNode | null = null;
   private mediaRecorder: MediaRecorder | null = null;
   private chunks: Blob[] = [];
-  
+
   // Pitchy specific properties
   private pitchDetector: PitchDetector<Float32Array> | null = null;
   private inputBuffer: Float32Array | null = null;
@@ -19,19 +18,21 @@ export class AudioService {
   async initialize(deviceId?: string): Promise<void> {
     // Force close previous context to ensure clean state for device switch
     if (this.audioContext) {
-       await this.close();
+      await this.close();
     }
 
     this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-    
+
     const constraints: MediaStreamConstraints = {
-      audio: deviceId ? { 
-        deviceId: { exact: deviceId },
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false 
-      } : true,
-      video: false
+      audio: deviceId
+        ? {
+            deviceId: { exact: deviceId },
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+          }
+        : true,
+      video: false,
     };
 
     try {
@@ -39,14 +40,14 @@ export class AudioService {
       this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
       this.gainNode = this.audioContext.createGain();
       this.analyserNode = this.audioContext.createAnalyser();
-      
-      this.analyserNode.fftSize = 4096; 
+
+      this.analyserNode.fftSize = 4096;
       // Smoothing for visualizer
       this.analyserNode.smoothingTimeConstant = 0.8;
-      
+
       this.sourceNode.connect(this.gainNode);
       this.gainNode.connect(this.analyserNode);
-      
+
       // Initialize Pitchy Detector
       this.inputBuffer = new Float32Array(this.analyserNode.fftSize);
       this.freqBuffer = new Float32Array(this.analyserNode.frequencyBinCount);
@@ -56,9 +57,8 @@ export class AudioService {
       if (this.audioContext.state === 'suspended') {
         await this.audioContext.resume();
       }
-      
     } catch (err) {
-      console.error("Error initializing audio:", err);
+      console.error('Error initializing audio:', err);
       throw err;
     }
   }
@@ -75,13 +75,13 @@ export class AudioService {
 
   getVolume(): number {
     if (!this.analyserNode || !this.inputBuffer) return 0;
-    
+
     this.analyserNode.getFloatTimeDomainData(this.inputBuffer);
 
     let sum = 0;
     // Check more samples for accuracy
     for (let i = 0; i < this.inputBuffer.length; i++) {
-        sum += this.inputBuffer[i] * this.inputBuffer[i];
+      sum += this.inputBuffer[i] * this.inputBuffer[i];
     }
     const rms = Math.sqrt(sum / this.inputBuffer.length);
     return rms;
@@ -97,15 +97,15 @@ export class AudioService {
     if (!analyser || !ctx || !detector || !buffer) return -1;
 
     analyser.getFloatTimeDomainData(buffer);
-    
+
     // Calculate Volume (RMS) to ignore silence
     let rms = 0;
     for (let i = 0; i < buffer.length; i += 4) {
       rms += buffer[i] * buffer[i];
     }
     rms = Math.sqrt(rms / (buffer.length / 4));
-    
-    if (rms < 0.005) return -1; 
+
+    if (rms < 0.005) return -1;
 
     const [pitch, clarity] = detector.findPitch(buffer, ctx.sampleRate);
 
@@ -122,7 +122,11 @@ export class AudioService {
   getBrightness(f0: number): number | null {
     if (!this.analyserNode || !this.audioContext || !this.freqBuffer) return null;
     this.analyserNode.getFloatFrequencyData(this.freqBuffer);
-    return spectralCentroid(this.freqBuffer, this.audioContext.sampleRate / this.analyserNode.fftSize, f0);
+    return spectralCentroid(
+      this.freqBuffer,
+      this.audioContext.sampleRate / this.analyserNode.fftSize,
+      f0,
+    );
   }
 
   startRecording() {
@@ -134,7 +138,7 @@ export class AudioService {
     this.mediaRecorder = new MediaRecorder(destination.stream);
     this.chunks = [];
 
-    this.mediaRecorder.ondataavailable = (e) => {
+    this.mediaRecorder.ondataavailable = e => {
       if (e.data.size > 0) {
         this.chunks.push(e.data);
       }
@@ -156,7 +160,7 @@ export class AudioService {
   }
 
   stopRecording(): Promise<Blob> {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       if (!this.mediaRecorder) {
         resolve(new Blob([]));
         return;
@@ -200,9 +204,9 @@ export class AudioService {
     const devices = await navigator.mediaDevices.enumerateDevices();
     return devices.filter(d => d.kind === 'audioinput');
   }
-  
+
   isReady(): boolean {
-      return this.audioContext !== null && this.audioContext.state !== 'closed';
+    return this.audioContext !== null && this.audioContext.state !== 'closed';
   }
 }
 

@@ -12,7 +12,13 @@ interface SwitchProps {
 }
 
 // Windows-style toggle; the knob stretches ~12% while it travels (ease-in-out move)
-export const Switch: React.FC<SwitchProps> = ({ checked, onChange, label, tone = 'primary', ref }) => (
+export const Switch: React.FC<SwitchProps> = ({
+  checked,
+  onChange,
+  label,
+  tone = 'primary',
+  ref,
+}) => (
   <button
     ref={ref}
     role="switch"
@@ -26,7 +32,10 @@ export const Switch: React.FC<SwitchProps> = ({ checked, onChange, label, tone =
       className={`absolute top-1/2 -mt-[9px] left-[2px] h-[18px] w-[18px] rounded-full shadow-[0_1px_2px_oklch(0_0_0/0.25)] ${checked ? 'bg-on-primary' : 'bg-text/70'}`}
       initial={false}
       animate={{ x: checked ? 20 : 0, scaleX: [1, 1.12, 1] }}
-      transition={{ x: { duration: 0.2, ease: EASE_IN_OUT }, scaleX: { duration: 0.2, ease: EASE_IN_OUT } }}
+      transition={{
+        x: { duration: 0.2, ease: EASE_IN_OUT },
+        scaleX: { duration: 0.2, ease: EASE_IN_OUT },
+      }}
     />
   </button>
 );

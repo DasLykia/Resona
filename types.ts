@@ -1,4 +1,3 @@
-
 export interface PitchRange {
   low: number; // Hz
   high: number; // Hz
@@ -10,7 +9,11 @@ export interface PitchDataPoint {
   brightness?: number; // spectral centroid in Hz above the fundamental (resonance estimate); voiced samples only
 }
 
-export interface BreathPattern { in: number; hold: number; out: number } // seconds; hold 0 = none
+export interface BreathPattern {
+  in: number;
+  hold: number;
+  out: number;
+} // seconds; hold 0 = none
 
 export interface ExerciseBlock {
   id: string;
@@ -56,7 +59,7 @@ export interface TrainingSession {
   pitchData?: PitchDataPoint[];
   targetPitch?: number;
   targetRange?: PitchRange;
-  healthLog?: VocalHealthLog; 
+  healthLog?: VocalHealthLog;
   routineUsed?: string;
   milestone?: string; // user's title when marked as a milestone (Journey tab)
   routineName?: string; // name at the time of the session, so renaming or deleting the routine keeps history
@@ -96,10 +99,15 @@ export interface Achievement {
   unlockedAt?: number;
 }
 
-export type ColorTheme = 'violet' | 'emerald' | 'rose' | 'amber' | 'blue' | 'midnight' | 'neon' | 'custom';
+export type ColorTheme =
+  'violet' | 'emerald' | 'rose' | 'amber' | 'blue' | 'midnight' | 'neon' | 'custom';
 
 // everyDays 0 = off; keepDays 0 = never delete old ones
-export interface AutoBackup { everyDays: number; keepDays: number; recordings: boolean }
+export interface AutoBackup {
+  everyDays: number;
+  keepDays: number;
+  recordings: boolean;
+}
 
 export interface AppSettings {
   userName: string;
@@ -108,7 +116,7 @@ export interface AppSettings {
   inputDeviceId: string;
   outputDeviceId: string;
   micGain: number;
-  
+
   // Routines: several saved, one used on Today
   routines: Routine[];
   activeRoutineId: string; // last routine picked; the fallback when a plan day has none
@@ -137,19 +145,19 @@ export interface AppSettings {
   practicePrompts?: string[];
 
   sessionFocus: string;
-  
+
   // Appearance
   theme: 'system' | 'dark' | 'light';
-  colorTheme: ColorTheme; 
+  colorTheme: ColorTheme;
   customColors?: { primary: string; secondary: string }; // For Grand Master
   planFontSize?: number; // legacy
-  
+
   targetPitch: number; // legacy single target, kept as the centre of targetRange
   targetRange: PitchRange;
   deleteSessionWithRecording: boolean;
   checkUpdatesOnStartup: boolean;
   retainAnalytics: boolean;
-  
+
   // Progression
   disableLeveling: boolean; // "Unlock All" mode
 
@@ -176,8 +184,8 @@ export interface UserStats {
   sickDays: { [dateString: string]: boolean };
   unlockedAchievements: string[];
   goalHistory: Goal[];
-  xp: number; 
-  level: number; 
+  xp: number;
+  level: number;
 }
 
 export enum AppState {
