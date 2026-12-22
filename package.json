@@ -17,7 +17,7 @@
     "test": "node --experimental-strip-types --test \"services/*.selftest.ts\"",
     "win:build": "npm run pack:win && npm run make:release",
     "pack:win": "npm run build && electron-builder --dir --config.asar=true",
-    "make:release": "vpk pack --packId Resona --packVersion %npm_package_version% --packDir Releases/win-unpacked --mainExe Resona.exe --outputDir Releases",
+    "make:release": "vpk pack --packId Resona --packVersion %npm_package_version% --packDir Releases/win-unpacked --mainExe Resona.exe --icon build/icon.ico --outputDir Releases",
     "releases": "npm run win:build"
   },
   "dependencies": {
