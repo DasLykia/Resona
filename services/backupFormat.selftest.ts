@@ -14,6 +14,14 @@ assert.deepEqual(out.header, header);
 assert.deepEqual(await Promise.all(out.recordings.map(r => r.blob.text())), ['hello', 'world!!']);
 assert.deepEqual(out.recordings.map(r => r.id), ['a', 'b']);
 
+// Version 2: sessions as their own parts, before the audio
+const sessions = [{ id: 's1', note: 'ü' }, { id: 's2' }].map(s => new Blob([JSON.stringify(s)]));
+const v2: BackupHeader = { ...header, version: 2, sessions: sessions.map(s => s.size) };
+const out2 = await unpackBackup(packBackup(v2, [...sessions, a, b]), keys);
+assert.deepEqual(out2.sessions, [{ id: 's1', note: 'ü' }, { id: 's2' }]);
+assert.deepEqual(await Promise.all(out2.recordings.map(r => r.blob.text())), ['hello', 'world!!']);
+await assert.rejects(unpackBackup(packBackup({ ...v2, sessions: [3, 4] }, [...sessions, a, b]), keys), /damaged/);
+
 // Rejections
 await assert.rejects(unpackBackup(new Blob(['not a backup at all']), keys), /isn’t a Resona backup/);
 await assert.rejects(unpackBackup(file.slice(0, file.size - 2), keys), /damaged or incomplete/);

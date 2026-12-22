@@ -24,7 +24,7 @@ import {
   XP_PER_MINUTE, XP_PER_SESSION, XP_LEVEL_BASE, THEMES, DEFAULT_ROUTINE, DEFAULT_PLAN_TEXT, ROUTINE_TEMPLATES, VOICE_DIRECTIONS
 } from './constants';
 import { 
-  loadFromStorage, saveToStorage, saveAudioBlob, getAudioBlob, deleteAudioBlob, clearAllAudioBlobs
+  loadFromStorage, saveToStorage, saveAudioBlob, getAudioBlob, deleteAudioBlob, clearAllAudioBlobs, saveSessions, replaceSessions
 } from './services/storage';
 import { audioService, AudioService } from './services/audio';
 import { calculateStreaks } from './services/stats';
@@ -126,7 +126,7 @@ const getLocalISODate = (d: Date = new Date()) => {
 };
 
 // --- MAIN APP ---
-const App: React.FC = () => {
+const App: React.FC<{ initialSessions: TrainingSession[]; loadFailed: boolean }> = ({ initialSessions, loadFailed }) => {
   const [appState, setAppState] = useState<AppState>(AppState.IDLE);
   
   const [settings, setSettings] = useState<AppSettings>(() => {
@@ -148,7 +148,7 @@ const App: React.FC = () => {
   
   const [stats, setStats] = useState<UserStats>(() => loadFromStorage(STORAGE_KEYS.STATS, INITIAL_STATS));
   const [recordings, setRecordings] = useState<Recording[]>(() => loadFromStorage(STORAGE_KEYS.RECORDINGS, []));
-  const [sessions, setSessions] = useState<TrainingSession[]>(() => loadFromStorage(STORAGE_KEYS.SESSIONS, []));
+  const [sessions, setSessions] = useState<TrainingSession[]>(initialSessions);
   const [goals, setGoals] = useState<Goal[]>(() => loadFromStorage(STORAGE_KEYS.GOALS, []));
   const [appVersion, setAppVersion] = useState(version);
 
@@ -228,11 +228,14 @@ const App: React.FC = () => {
   }, []);
 
   // Persistence
-  useEffect(() => { saveToStorage(STORAGE_KEYS.SETTINGS, settings); }, [settings]);
-  useEffect(() => { saveToStorage(STORAGE_KEYS.STATS, stats); }, [stats]);
-  useEffect(() => { saveToStorage(STORAGE_KEYS.RECORDINGS, recordings); }, [recordings]);
-  useEffect(() => { saveToStorage(STORAGE_KEYS.SESSIONS, sessions); }, [sessions]);
-  useEffect(() => { saveToStorage(STORAGE_KEYS.GOALS, goals); }, [goals]);
+  const [loadNotice, setLoadNotice] = useState(loadFailed);
+  const warnUnsaved = () => setStatusMessage('Your last change couldn’t be saved. Check free disk space');
+  const persist = (key: string, value: unknown) => { if (!saveToStorage(key, value)) warnUnsaved(); };
+  useEffect(() => persist(STORAGE_KEYS.SETTINGS, settings), [settings]);
+  useEffect(() => persist(STORAGE_KEYS.STATS, stats), [stats]);
+  useEffect(() => persist(STORAGE_KEYS.RECORDINGS, recordings), [recordings]);
+  useEffect(() => { saveSessions(sessions).catch(e => { console.error('Sessions not saved', e); warnUnsaved(); }); }, [sessions]);
+  useEffect(() => persist(STORAGE_KEYS.GOALS, goals), [goals]);
 
   // Recalc streak on load, when the schedule changes, and when rest days change
   useEffect(() => {
@@ -387,17 +390,17 @@ const App: React.FC = () => {
     const todayStr = getLocalISODate();
 
     let recordingId: string | undefined;
+    let newRec: Recording | undefined;
 
     if (recordingBlob && recordingBlob.size > 0) {
         recordingId = crypto.randomUUID();
         const filename = `Session_${todayStr}_${stats.totalSessions + 1}`;
-        const newRec: Recording = {
+        newRec = {
             id: recordingId,
             filename,
             date: endTime,
             duration,
             size: recordingBlob.size,
-            pitchData: pitchDataRef.current,
             targetPitch: rangeCenter(settings.targetRange)
         };
         try {
@@ -406,7 +409,6 @@ const App: React.FC = () => {
             savedRef.current = false; // nothing was committed, so a retry may save
             throw e;
         }
-        setRecordings(prev => [newRec, ...prev]);
     }
 
     // --- XP Calculation ---
@@ -434,8 +436,6 @@ const App: React.FC = () => {
         newLevel++;
     }
 
-    if (newLevel > stats.level) celebrate({ particleCount: 140, spread: 90, origin: { y: 0.6 } });
-
     const isRoutine = sessionKind === 'routine';
     const newSession: TrainingSession = {
         id: crypto.randomUUID(),
@@ -452,6 +452,16 @@ const App: React.FC = () => {
     };
 
     const updatedSessions = [newSession, ...sessions];
+    // On disk before anything says it's saved; otherwise the not-saved screen offers a retry
+    try {
+        await saveSessions(updatedSessions);
+    } catch (e) {
+        savedRef.current = false;
+        if (recordingId) await deleteAudioBlob(recordingId).catch(() => {}); // a retry stores it again
+        throw e;
+    }
+    if (newRec) setRecordings(prev => [newRec, ...prev]);
+    if (newLevel > stats.level) celebrate({ particleCount: 140, spread: 90, origin: { y: 0.6 } });
     
     // Update Stats & Persistent History
     const tempHistory = { ...stats.history };
@@ -678,8 +688,9 @@ const App: React.FC = () => {
   const handleResetApp = async () => {
       try {
           await clearAllAudioBlobs();
+          await replaceSessions([]);
       } catch (e) {
-          console.error("Failed to delete recordings", e);
+          console.error("Failed to delete recordings or sessions", e);
       }
       window.velopackApi?.clearAppData();
       localStorage.clear();
@@ -1412,6 +1423,10 @@ const App: React.FC = () => {
           <Button variant="ghost" onClick={() => setAskClose(false)}>Keep training</Button>
           <Button onClick={endAndClose}>End and close</Button>
         </div>
+      </Modal>
+      <Modal isOpen={loadNotice} onClose={() => setLoadNotice(false)} title="Your sessions couldn’t be loaded">
+        <p className="text-[13.5px] text-text-muted">They haven’t been deleted. Close Resona and open it again. Anything you record until then is kept too.</p>
+        <div className="mt-5 flex justify-end"><Button onClick={() => setLoadNotice(false)}>OK</Button></div>
       </Modal>
       <LevelProgressModal isOpen={showLevelModal} onClose={() => setShowLevelModal(false)} stats={stats} />
       <CommandMenu open={showCommands} onClose={() => setShowCommands(false)} commands={commands} search={searchSessions} />

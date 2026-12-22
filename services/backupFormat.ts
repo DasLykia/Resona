@@ -1,15 +1,16 @@
-// One backup file: a magic line, a 4-byte header length, a JSON header, then the audio blobs back to back.
+// One backup file: a magic line, a 4-byte header length, a JSON header, then the sessions and the audio blobs back to back.
 // No zip library needed, and recordings are copied as they are (no base64 blow-up).
 
 const MAGIC = 'RESONA-BACKUP-1\n';
 const MAX_HEADER = 200_000_000;
 
 export interface BackupHeader {
-  version: 1;
+  version: 1 | 2;                                          // 1: sessions were a string inside storage
   createdAt: number;
   includesRecordings: boolean;
   storage: Record<string, string>;                         // localStorage key → raw JSON string
-  recordings: { id: string; type: string; size: number }[]; // in file order
+  sessions?: number[];                                     // byte size of each session's JSON, in file order
+  recordings: { id: string; type: string; size: number }[]; // in file order, after the sessions
 }
 
 export const packBackup = (header: BackupHeader, blobs: Blob[]): Blob => {
@@ -31,7 +32,7 @@ export const unpackBackup = async (file: Blob, allowedKeys: string[]) => {
 
   let header: BackupHeader;
   try { header = JSON.parse(await file.slice(start, start + n).text()); } catch { throw bad('it is damaged.'); }
-  if (header?.version !== 1 || typeof header.storage !== 'object' || !Array.isArray(header.recordings)) throw bad('it is from an unknown version.');
+  if (![1, 2].includes(header?.version) || typeof header.storage !== 'object' || !Array.isArray(header.recordings)) throw bad('it is from an unknown version.');
   // Only Resona's own keys, only strings that parse as JSON
   for (const [k, v] of Object.entries(header.storage)) {
     if (!allowedKeys.includes(k) || typeof v !== 'string') throw bad('it contains unexpected data.');
@@ -39,6 +40,13 @@ export const unpackBackup = async (file: Blob, allowedKeys: string[]) => {
   }
 
   let offset = start + n;
+  const sessions: { id: string }[] = [];
+  for (const size of header.sessions ?? []) {
+    if (!Number.isInteger(size) || size < 0) throw bad('it is damaged.');
+    try { sessions.push(JSON.parse(await file.slice(offset, offset + size).text())); } catch { throw bad('it is damaged.'); }
+    if (typeof sessions[sessions.length - 1]?.id !== 'string') throw bad('it is damaged.');
+    offset += size;
+  }
   const recordings = header.recordings.map(r => {
     if (typeof r.id !== 'string' || !Number.isInteger(r.size) || r.size < 0) throw bad('it is damaged.');
     const blob = file.slice(offset, offset + r.size, typeof r.type === 'string' ? r.type : 'audio/webm');
@@ -46,5 +54,5 @@ export const unpackBackup = async (file: Blob, allowedKeys: string[]) => {
     return { id: r.id, blob };
   });
   if (offset !== file.size) throw bad('it is damaged or incomplete.');
-  return { header, recordings };
+  return { header, sessions, recordings };
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { loadSessions } from './services/storage';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -8,8 +9,10 @@ if (!rootElement) {
 }
 
 const root = ReactDOM.createRoot(rootElement);
-root.render(
+const start = (sessions: React.ComponentProps<typeof App>['initialSessions'], loadFailed = false) => root.render(
   <React.StrictMode>
-    <App />
+    <App initialSessions={sessions} loadFailed={loadFailed} />
   </React.StrictMode>
 );
+navigator.storage?.persist?.().catch(() => {}); // never cleared to free disk space
+loadSessions().then(s => start(s), e => { console.error('Sessions could not be loaded', e); start([], true); });
